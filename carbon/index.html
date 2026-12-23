@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carbon Chain · 异界信箱</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f4f6fb;--paper:#fff;--ink:#222b43;--hint:#68758c;--line:#e7eaf2;--blue:#505fea;--wash:#edf0ff;--size:19px}
+.dark{color-scheme:dark;--bg:#121621;--paper:#1d2331;--ink:#e5e9f5;--hint:#a5b0c7;--line:#30394b;--blue:#a1afff;--wash:#2a3352}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,sans-serif;display:flex;height:100dvh}
+button,input,textarea{font:inherit;color:inherit;border:0;background:none}
+button,.row,header,.brand,footer{display:flex;align-items:center;gap:10px}
+button{cursor:pointer;padding:10px 14px;border-radius:10px;justify-content:center}
+button:hover,.active{background:var(--wash);color:var(--blue)}
+button:disabled{cursor:default;opacity:.55}
+.primary,.primary:hover{background:#5362ed;color:white;font-weight:600;box-shadow:0 3px 8px #5261ed25}
+.primary:hover{background:#4351d4}
+svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+aside,header,.card{background:var(--paper);border:1px solid var(--line)}
+aside{width:222px;flex:none;border-width:0 1px 0 0;padding:0 16px 18px;display:flex;flex-direction:column;overflow:auto}
+.brand{font-size:20px;letter-spacing:-.7px;font-weight:750;height:74px;flex:none;padding-left:6px}
+.brand svg{color:white;background:#5362ed;border-radius:11px;width:34px;height:34px;padding:5px}
+aside button{justify-content:flex-start;margin-bottom:5px;gap:13px;flex:none}
+#write{justify-content:center;margin:12px 0}
+small,#mode,#status,.muted,time{font-size:12px;color:var(--hint)}
+aside small{margin:21px 14px 10px;letter-spacing:1px}
+aside span{margin-left:auto;font-size:12px}
+.grow{flex:1}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{height:66px;flex:none;padding:0 26px;border-width:0 0 1px}
+.icon{padding:9px}
+#mode{border-radius:20px;background:var(--bg);padding:5px 11px}
+#mode:before{content:"";display:inline-block;width:7px;height:7px;background:#22b897;border-radius:50%;margin-right:7px}
+#status{color:#cc6640}
+h1{font-size:22px;margin:0;letter-spacing:.3px}
+.heading{padding:22px 30px 18px}
+.heading small{margin-top:5px}
+.workspace{display:grid;grid-template-columns:minmax(260px,32%) 1fr;gap:18px;padding:0 30px 26px;min-height:0;flex:1}
+.card{min-width:0;border-radius:16px;overflow:auto;box-shadow:0 3px 12px #27325904}
+#pane{display:flex;flex-direction:column;padding:16px 10px}
+.search{margin:0 6px 16px;padding:9px 12px;background:var(--bg);border-radius:10px;color:var(--hint)}
+input{width:100%;min-width:0;outline:0}
+.search:focus-within{box-shadow:0 0 0 2px var(--blue)}
+#list{overflow:auto}
+#list button{position:relative;display:block;width:100%;text-align:left;padding:15px;margin-bottom:6px}
+#list button.active:before{content:"";position:absolute;left:0;top:20%;height:60%;width:3px;background:var(--blue);border-radius:4px}
+#list b,.truncate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list time{margin-left:auto;flex:none}
+.preview{margin-top:7px;line-height:1.6;color:var(--hint);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+section{display:flex;flex-direction:column}
+.meta,footer{padding:20px 30px;flex:none;justify-content:space-between;flex-wrap:wrap}
+.meta{border-bottom:1px solid var(--line)}
+.avatar{border-radius:50%;background:var(--wash);color:var(--blue);width:43px;height:43px;display:grid;place-items:center;font: bold 21px Georgia;flex:none}
+#author{font-size:16px;display:block}
+#star.active svg{fill:currentColor}
+#reader,#editor{overflow:auto;flex:1;padding:30px clamp(24px,4vw,76px)}
+article,textarea{font:var(--size)/1.8 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;width:100%;max-width:700px;margin:auto}
+article p{margin:0 0 1em}
+@media(min-width:981px){body:not(.collapsed) #new{display:none}}
+#editor{display:flex;flex-direction:column;gap:16px}
+textarea{flex:1;min-height:200px;resize:none;outline:none}
+#feedback:not(:empty){white-space:pre-wrap;background:var(--wash);padding:16px;border-radius:12px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line)}
+#empty{text-align:center;margin:auto;padding:25px;color:var(--hint)}
+#empty svg{width:60px;height:60px;color:var(--blue)}
+dialog{background:var(--paper);color:var(--ink);border:0;border-radius:18px;width:min(420px,90%);padding:25px}
+dialog::backdrop,#shade{background:#111b3755}
+#shade{position:fixed;inset:0;z-index:2}
+[hidden],#back,#shade,.collapsed aside{display:none!important}
+@media(max-width:980px){
+aside{display:none;position:fixed;inset:0 auto 0 0;z-index:3}
+.drawer aside{display:flex}.drawer #shade{display:block!important}
+.workspace{padding:0 14px 14px;gap:12px}.heading{padding:14px 18px}header{padding:0 10px;gap:5px}
+}
+@media(max-width:710px){
+.workspace{display:flex}.card{width:100%}
+.detail #pane,body:not(.detail) section,header .muted,#status:empty{display:none}
+.detail #back{display:flex!important}.meta,footer{padding:14px 16px}
+#reader,#editor{padding:20px}.heading{gap:5px}#mode{font-size:11px}
+#status{position:absolute;top:65px;right:14px;background:var(--paper)}
+}
+</style></head><body>
+<div id="shade"></div>
+<aside><div class="brand"><i data-icon="logo"></i>Carbon Chain</div>
+<button class="primary" id="write" disabled><i data-icon="pen"></i>写信</button>
+<small>异界通信</small>
+<button id="inbox"><i data-icon="inbox"></i>收件箱<span></span></button>
+<button id="sent"><i data-icon="send"></i>已寄出<span></span></button>
+<button id="draft"><i data-icon="file"></i>草稿箱<span></span></button>
+<button id="favorite"><i data-icon="star"></i>星标信件<span></span></button>
+<div class="grow"></div>
+<button id="prefs"><i data-icon="settings"></i>阅读设置</button>
+</aside>
+<main>
+<header><button class="icon" id="menu" aria-label="切换导航"><i data-icon="menu"></i></button>
+<span class="muted">工作台　 /　</span><strong>异界信箱</strong><div class="grow"></div>
+<span id="status" role="status"></span><span id="mode">连接中</span>
+<button class="icon" id="theme" aria-label="切换明暗主题"><i data-icon="moon"></i></button></header>
+<div class="heading row"><button id="back" class="icon" aria-label="返回列表"><i data-icon="back"></i></button><h1>收件箱</h1><small id="total"></small><span class="grow"></span><button class="icon" id="sync" aria-label="刷新信箱" title="刷新信箱"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button><button class="primary" id="new" disabled><i data-icon="pen"></i>写信</button></div>
+<div class="workspace">
+<div id="pane" class="card"><label class="search row"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索信件内容" aria-label="搜索信件内容"></label><div id="list"></div></div>
+<section class="card">
+<div id="empty" hidden><i data-icon="inbox"></i><p>暂无信件</p></div>
+<div class="meta row" id="meta"><div class="avatar" id="avatar"></div><div class="grow truncate"><b id="author"></b><small id="date"></small></div>
+<button id="star" class="icon" aria-label="切换星标"><i data-icon="star"></i></button></div>
+<div id="reader"><article></article></div>
+<div id="editor" hidden><textarea maxlength="12000" placeholder="写下你想告诉对方的事…" aria-label="信件正文"></textarea><div id="feedback" role="status"></div></div>
+<footer id="actions"><span id="direction" class="muted truncate"></span><button id="reply" class="primary"><i data-icon="reply"></i>回信</button></footer>
+<footer id="compose" hidden><button id="check"><i data-icon="check"></i>语法检查</button><small id="words"></small><button id="send" class="primary"><i data-icon="send"></i>寄出信件</button></footer>
+</section></div></main>
+<dialog id="settings"><div class="row"><h1 class="grow">阅读设置</h1><button id="close">关闭</button></div><p>正文字号</p><div class="row"><button id="minus">A−</button><span id="size"></span><button id="plus">A+</button></div><p id="info"></p><small>草稿与星标保存在本机浏览器。语法检查仅在点击后发送当前正文，建议不会进入信件。</small></dialog>
+<script>
+const icons={
+ logo:'M12 2 21 7V17L12 22 3 17V7Z M3 7l9 6 9-6M12 13v9',
+ pen:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
+ inbox:'M3 12l3-8h12l3 8v8H3zM3 12h5l2 3h4l2-3h5',
+ send:'M21 3 3 10l8 3 3 8zM11 13 21 3',
+ file:'M5 3h9l5 5v13H5z M14 3v6h5M9 13h6M9 17h4',
+ star:'M12 2l3 6.5 7 1-5 5 1 7L12 18l-6 3.5 1-7-5-5 7-1z',
+ settings:'M3 7h5m4 0h9M3 17h10m4 0h4M8 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+ menu:'M3 5h18M3 12h18M3 19h18',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z',
+ back:'M15 5l-7 7 7 7',search:'M17 17l5 5M18 10a8 8 0 1 0-16 0 8 8 0 1 0 16 0',
+ reply:'M10 5 3 11l7 6v-4q8 0 11 6Q21 8 10 9Z',check:'M3 18l6-14 6 14M5 13h8M15 8l2 2 5-5'
+};
+for(const i of document.querySelectorAll('i[data-icon]'))i.outerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[i.dataset.icon]+'"/></svg>';
+const $=id=>document.getElementById(id),body=document.body,text=document.querySelector('textarea');
+const titles={inbox:'收件箱',sent:'已寄出',draft:'草稿箱',favorite:'星标信件'};
+let folder='inbox',selected,writing=false,state,key,last='',loading=false,stars=new Set();
+const get=k=>localStorage.getItem(k),save=(k,v)=>localStorage.setItem(k,v);
+function size(n){
+  n=Math.max(15,Math.min(26,n));save('cc-size',n);
+  body.style.setProperty('--size',n+'px');$('size').textContent=n+' px';
+}
+size(Number(get('cc-size'))||19);
+$('minus').onclick=()=>size(Number(get('cc-size'))-1);
+$('plus').onclick=()=>size(Number(get('cc-size'))+1);
+body.classList.toggle('dark',get('cc-theme')==='dark');
+$('theme').onclick=()=>save('cc-theme',body.classList.toggle('dark')?'dark':'light');
+$('prefs').onclick=()=>{body.classList.remove('drawer');$('settings').showModal()};
+$('close').onclick=()=>$('settings').close();
+$('menu').onclick=()=>body.classList.toggle(window.innerWidth<=980?'drawer':'collapsed');
+$('shade').onclick=()=>body.classList.remove('drawer');
+$('back').onclick=()=>{body.classList.remove('detail');writing=false;render()};
+function count(){
+  const n=text.value.trim().split(/\s+/).filter(Boolean).length;
+  $('words').textContent=n+' 词'+(text.value?' · 已保存':'');
+  $('draft').querySelector('span').textContent=text.value?'1':'';
+}
+function edit(){
+  if(!state)return;
+  body.classList.remove('drawer');body.classList.add('detail');
+  if(!writing){text.value=get(key)||'';writing=true;count()}
+  render();text.focus();
+}
+$('new').onclick=$('write').onclick=$('reply').onclick=edit;
+const day=t=>new Date(t).toLocaleDateString('zh-CN',{month:'short',day:'numeric'});
+function render(){
+  if(!state)return;
+  const all=state.letters.slice().reverse(),draft=get(key);
+  const groups={inbox:all.filter(l=>l.sender==='character'),sent:all.filter(l=>l.sender==='user'),
+    favorite:all.filter(l=>stars.has(l.id)),draft:draft?[{id:'draft',body:draft,sender:'user'}]:[]};
+  for(const id of Object.keys(groups)){
+    $(id).classList.toggle('active',folder===id&&!body.classList.contains('panel'));
+    $(id).querySelector('span').textContent=groups[id].length||'';
+  }
+  const q=$('query').value.trim().toLowerCase();
+  const items=groups[folder].filter(l=>l.body.toLowerCase().includes(q));
+  document.querySelector('h1').textContent=titles[folder];
+  $('total').textContent=items.length+' 封';
+  const current=items.find(l=>l.id===selected)||items[0];
+  const list=$('list'),scroll=list.scrollTop;list.replaceChildren();
+  if(!items.length)list.textContent=q?'没有匹配的信件':'　这里还没有信件';
+  for(const l of items){
+    const button=document.createElement('button');
+    button.innerHTML='<div class="row"><b></b><time></time></div><div class="preview"></div>';
+    button.querySelector('b').textContent=(stars.has(l.id)?'★ ':'')+(l.sender==='user'?'我':state.name);
+    button.querySelector('time').textContent=l.sent?(l.delivered?'':'在途 · ')+day(l.sent):'草稿';
+    button.querySelector('.preview').textContent=l.body.slice(0,150);
+    if(!writing&&l===current)button.className='active';
+    button.onclick=()=>{if(l.id==='draft')return edit();writing=false;selected=l.id;body.classList.add('detail');render()};
+    list.append(button);
+  }
+  list.scrollTop=scroll;
+  const empty=!current&&!writing;
+  $('empty').hidden=!empty;$('meta').hidden=empty;
+  $('editor').hidden=$('compose').hidden=!writing;
+  $('reader').hidden=$('actions').hidden=writing||empty;
+  if(empty)return;
+  const incoming=!writing&&current.sender==='character';
+  $('author').textContent=writing?'致 '+state.name:incoming?state.name:'我';
+  $('avatar').textContent=incoming||writing?state.name[0]:'我';
+  $('date').textContent=writing?'撰写新信':current.sent?new Date(current.sent).toLocaleString('zh-CN')+' · '+(incoming?'已收取':current.delivered?'已送达':'在途'):'草稿';
+  $('star').hidden=writing||current?.id==='draft';
+  if(writing)return;
+  $('star').classList.toggle('active',stars.has(current.id));
+  $('star').setAttribute('aria-pressed',String(stars.has(current.id)));
+  $('star').onclick=()=>{
+    if(!stars.delete(current.id))stars.add(current.id);
+    save(key+'stars',JSON.stringify([...stars]));render();
+  };
+  const article=document.querySelector('article');
+  if(article.dataset.letter!==current.id || current.id==='draft'){
+    article.dataset.letter=current.id;
+    article.replaceChildren(...current.body.split(/\n\s*\n/).map(part=>{
+      const p=document.createElement('p');p.textContent=part;return p;
+    }));
+    $('reader').scrollTop=0;
+  }
+  $('direction').textContent=incoming?'收件人 · 我':'收件人 · '+state.name;
+  $('reply').hidden=!incoming;
+}
+for(const id of Object.keys(titles))$(id).onclick=()=>{
+  body.classList.remove('drawer','detail');folder=id;writing=false;selected=null;$('query').value='';
+  if(id==='draft'&&get(key))edit();else render();
+};
+$('query').oninput=render;
+$('sync').onclick=async()=>{ $('sync').disabled=true;await refresh();$('sync').disabled=false; };
+async function refresh(){
+  if(loading)return;loading=true;
+  try{
+    const raw=await (await fetch(typeof endpoint==='function'?endpoint('/letters'):'/letters')).text();
+    if(last!==raw){
+      const next=JSON.parse(raw), k=['carbon',next.scope,next.live,next.character].join(':');
+      if(key&&k!==key){location.reload();return}
+      if(next.characters)updatePicker(next);state=next;key=k;last=raw;stars=new Set(JSON.parse(get(key+"stars")||"[]"));
+      $("new").disabled=!state.character;$("info").textContent="通信对象 · "+state.name+(state.tutor?"　指导模型已配置":"　未配置指导模型");
+      $('mode').textContent=state.live?'角色模式':'离线演示 · 预写回信';
+      $('write').disabled=!state.character;$('check').disabled=!state.tutor;
+      $('check').textContent=state.tutor?'语法检查':'未配置指导模型';
+      render();
+    }
+    $('status').textContent=state.retryAt?'回信生成失败，稍后自动重试。':'';
+  }catch{$('status').textContent='信箱连接中断，正在重连。'}finally{loading=false}
+}
+text.oninput=()=>{localStorage.setItem(key,text.value);localStorage.setItem(key+'id',crypto.randomUUID());$('feedback').textContent='';count();if(folder==='draft')render()};
+async function post(url,body){
+  if(!get(key+"id"))save(key+"id",crypto.randomUUID());
+  const response=await fetch(typeof endpoint==='function'?endpoint(url):url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({body,id:localStorage.getItem(key+'id')})});
+  if(!response.ok)throw Error();return response.json();
+}
+$('check').onclick=async()=>{
+  const draft=text.value;if(!draft.trim())return;
+  $('check').disabled=true;$('feedback').textContent='正在检查…';
+  try{const result=await post('/check',draft);if(text.value===draft)$('feedback').textContent=result.feedback}
+  catch{$('feedback').textContent='检查失败，原文已保留。'}finally{$('check').disabled=false}
+};
+$('send').onclick=async()=>{
+  if(!text.value.trim())return text.focus();
+  $('send').disabled=true;text.readOnly=true;
+  try{
+    await post('/letters',text.value);
+    localStorage.removeItem(key);localStorage.removeItem(key+'id');text.value='';$('feedback').textContent='';
+    $("sent").onclick();await refresh();
+  }catch{$('feedback').textContent='未确认寄出，请重试。'}
+  finally{$('send').disabled=false;text.readOnly=false}
+};
+refresh();setInterval(refresh,1500);
+</script></html>

@@ -1,0 +1,18 @@
+/* Keep native panels, dialogs and authorization flows in their original DOM. */
+#carbon-shell{position:fixed;inset:0;pointer-events:none;z-index:18}
+html body .app>.header-left,html body .app>header>.header-left{display:none!important}
+html body:not(.cc-panel) .app{visibility:hidden!important;pointer-events:none}
+html body.cc-panel .app{
+  position:fixed!important;inset:66px 0 0 var(--cc-width,222px)!important;
+  width:auto!important;height:auto!important;
+  grid-template-columns:0 minmax(0,1fr)!important;
+  grid-template-rows:60px minmax(0,1fr) 28px!important;
+  --primary:#5362ed;--primary-strong:#4351d4;--control-radius:10px;
+  --bg:#f4f6fb;--line:#e4e8f2;--user:#dee4ff;--selected:#edf0ff;
+}
+html[data-theme=dark] body.cc-panel .app{--bg:#121621;--line:#30394b;--user:#344273;--selected:#30395b}
+html body.cc-panel .app .header-right{height:60px;background:var(--panel);border-bottom:1px solid var(--line)}
+html body.cc-panel .app :is(input,select,textarea,button){border-radius:9px}
+html body.cc-panel .app :is(.settings-shell,.management-panel,.conversation-sidebar){border-color:var(--line)}
+@media(max-width:980px){html body.cc-panel .app{left:0!important}}
+@media(max-width:900px){html body.cc-panel .app{grid-template-columns:minmax(0,1fr)!important}}

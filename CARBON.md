@@ -1,0 +1,41 @@
+# Carbon Chain · First Letter
+
+基于 YourChar a06b71b 的本地开发分支。保留上游许可证、SMS 与配置界面。Node.js 24 下验证。
+
+## 离线演示
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run carbon -- demo
+node --test dist/test/carbon-mail.test.js dist/test/world-autonomy.test.js
+node scripts/carbon-smoke.mjs
+```
+
+演示使用内存信箱和预写的模拟回信。16 点的 Eleanor 尚未收到退赛消息，先寄出钢琴修好的消息。20 点收到用户的信，22 点回信送达。最后一条检查用回环 HTTP 模拟供应商验证实际请求，不需要密钥。
+
+## 接入自己的角色
+
+在项目根目录设置独立状态目录，避免使用原有聊天数据。首次启动在 Carbon Chain 内创建角色并配置兼容模型。网页会自动投递。若需要改用命令行，先停止网页服务。
+```sh
+export YOURCHAR_STATE_DIR="$PWD/.carbon"
+npm start
+# 配好角色和模型后 Ctrl+C
+npm run carbon -- list
+# 用输出的角色 ID 替换 ID
+npm run carbon -- send ID "I may withdraw from the competition."
+# 默认每程 30 秒，送达后执行一次，调用真实模型可能产生费用
+npm run carbon -- tick ID
+# 等回信到达后查看
+npm run carbon -- show ID
+```
+
+本地单用户原型。tick 每次处理一封待回复来信，失败后重试同一命令。show 与 tick 都会补投到期邮件。重试不会重复入箱，但并发执行可能重复计费。信箱以明文保存在状态目录 post.sqlite。请勿在共享终端输入私人信件。
+
+## 原生会话边界
+
+真实模式下，投递后才调用 YourChar 的 openCanonicalPrivateConversation 和 sendMessage。沿用角色普通私聊的上下文、模型、工具权限与记忆策略。启用哪些记忆、是否抽取新事实取决于上游配置。演示模式使用预写内容。
+
+信箱保存原文，原生会话另有带信封提示的消息和回复。旧版信件保留在信箱，已回复的历史不会自动重放。助手草稿和批改结果不经此通道。角色发出的回复在生成时已进入原生会话，信箱在投递到期后才显示。不要同时从原生私聊窗口查看或操作同一会话，以免提前看到回信。
+
+单进程串行使用。同一来信仍是原生会话最近一轮时，恢复已完成的回复或交给原生重试机制。中途切换到其他对话轮次后不保证跨库恰好执行一次。使用专用状态目录和可信的角色及工具配置。Web 信箱运行说明见 README。
