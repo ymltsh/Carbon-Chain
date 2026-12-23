@@ -42,7 +42,7 @@ export async function runHistoryPaginationChecks(browser, outputDir) {
       page.on("pageerror", error => errors.push(error.message));
       await page.route("**/history-images/*.png", route => { images.push(Number(route.request().url().match(/(\d+)\.png$/)[1])); return route.fulfill({ status: 200, contentType: "image/png", body: png }); });
       try {
-        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
         await page.waitForFunction(id => typeof state !== "undefined" && state.sessions.some(entry => entry.id === id), session.id);
         await page.evaluate(id => applySession(state.sessions.find(entry => entry.id === id)), session.id);
         await page.waitForFunction(() => messageHistory?.initialized && messageHistory.raw.length === 40 && !state.conversationViewLoading);

@@ -52,7 +52,7 @@ export async function runStreamingOrderChecks(browser, outputDir) {
       assert.equal(rows.filter(row => row.id === "private-burst:live-burst").length, 1);
     };
     try {
-      await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "domcontentloaded" });
+      await page.goto(`http://127.0.0.1:${server.address().port}/ui`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => state.characters.length === 1);
       await page.evaluate(async ({ id, space }) => { await openPersistentDirectConversation(id, space); closePrivateInboxEvents(); }, { id: character.id, space });
       await page.waitForFunction(() => !state.conversationViewLoading && messageHistory?.initialized);

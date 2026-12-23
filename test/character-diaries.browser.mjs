@@ -37,7 +37,7 @@ export async function runDiaryBrowserChecks(browser, outputDir) {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       try {
-        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
         await page.waitForFunction(id => typeof state !== "undefined" && state.characters.some(character => character.id === id), alice.id);
         await page.evaluate(id => openCharacterProfile(id), alice.id);
         await page.locator("#characterProfileDialog").waitFor({ state: "visible" });

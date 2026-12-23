@@ -23,7 +23,7 @@ export async function runWorldSocialThemeChecks(browser, outputDir) {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       try {
-        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
         await page.waitForFunction(id => typeof state !== "undefined" && state.worldConversations.some(entry => entry.worldId === id), world.id);
         await page.evaluate(async ({ worldId, characterId }) => {
           await applyWorldConversation(state.worldConversations.find(entry => entry.worldId === worldId));

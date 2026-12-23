@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Script } from "node:vm";
+import { DocumentConversionService } from "../src/document/service.js";
 import { VirtualClock } from "../src/app/clock.js";
 import { CompanionKernel } from "../src/domain/index.js";
 import { createHttpServer } from "../src/http/router.js";
@@ -10,6 +11,12 @@ test("server serves chat UI and debug model traces", async () => {
     stateDir: false,
     clock: new VirtualClock("2026-07-09T12:00:00.000Z"),
     characterSkillReflector: false,
+    // This UI contract checks the *registered* tool list, not native PDF conversion.
+    // A fixture worker makes the expected capability deterministic even on CI hosts
+    // without a network namespace. No document should actually be opened here.
+    documentService: new DocumentConversionService({runner: async () => {
+      throw new Error("UI contract unexpectedly requested document conversion");
+    }}),
   });
   const character = kernel.createCharacter({ name: "UI 测试角色" });
   const server = createHttpServer({
@@ -21,7 +28,7 @@ test("server serves chat UI and debug model traces", async () => {
     assert.ok(address && typeof address === "object");
     const baseUrl = `http://127.0.0.1:${address.port}`;
 
-    const page = await fetch(`${baseUrl}/`);
+    const page = await fetch(`${baseUrl}/ui`);
     assert.equal(page.status, 200);
     const html = await page.text();
     assert.match(html, /id="characterChannelTitle">角色互动</u);

@@ -68,9 +68,28 @@ try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
   page.setDefaultTimeout(12000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  // Start at the documented homepage; confirm the old entry remains usable and
-  // its link resolves to the new standalone document on the same origin.
-  await page.goto(address+'/');
+  // The default home is served from the production Vite build: no CDN, old DOM,
+  // stale account selection or duplicate router mounts on history navigation.
+  await page.goto(address+'/');await page.getByRole('heading',{name:'今天写给谁？'}).waitFor();
+  assert.equal(await page.locator('#carbon-shell').count(),0);
+  const assets=await page.locator('script[src],link[rel=stylesheet]').evaluateAll(nodes=>nodes.map(n=>n.src||n.href));
+  assert.equal(assets.length,2);for(const url of assets){
+    assert.equal(new URL(url).origin,address);assert.match(new URL(url).pathname,/^\/mail\/app\/assets\/index-/);
+    const res=await page.request.get(url);assert.equal(res.status(),200);assert.match(res.headers()['cache-control'],/immutable/);
+  }
+  assert.equal((await page.request.get(address+'/mail/app/assets/index-missing.js')).status(),404);
+  const catalog=await(await page.request.get(address+'/mail/settings/workspace')).json();
+  assert.deepEqual(Object.keys(catalog).sort(),['people','profiles','tutor']);
+  assert.ok(catalog.people.every(p=>Object.keys(p).sort().join(',')==='id,name'));
+  assert.ok(catalog.profiles.every(p=>Object.keys(p).sort().join(',')==='id,model,name'));
+  await page.getByRole('combobox',{name:'Workspace language'}).selectOption('en');
+  await page.getByRole('heading',{name:'Who will you write to?'}).waitFor();
+  await page.getByRole('link',{name:'First-time setup'}).click();await page.waitForURL('**/mail/setup');
+  await page.reload();await page.getByRole('heading',{name:'Prepare your first letter'}).waitFor();
+  await page.goBack();await page.getByRole('heading',{name:'Who will you write to?'}).waitFor();
+  await page.getByRole('combobox',{name:'Workspace language'}).selectOption('zh-CN');
+  await page.goto(address+'/ui');assert.equal(await page.locator('#carbon-shell').count(),0);
+  await page.goto(address+'/mail/legacy');
   await page.locator('#carbon-shell #menu').click();
   await page.locator('#carbon-shell').getByRole('link',{name:'进入独立信箱 ↗'}).click();
   await page.waitForURL('**/mail/inbox');
@@ -99,6 +118,10 @@ try{
   }
   const a=await make('Aster'),b=await make('Birch');
   assert.equal(rp.length,0,'saving settings alone must not call the model');
+  await page.goto(address+'/mail/home');await page.locator('#ws-recipient').selectOption(a);
+  await page.getByRole('button',{name:'打开信箱'}).click();await page.waitForURL('**/mail/inbox');
+  await page.waitForFunction(id=>document.querySelector('#mail-recipient')?.value===id,a);
+  await page.goto(address+'/mail/setup');await page.locator('#correspondent option').filter({hasText:'Aster'}).waitFor({state:'attached'});
   await page.locator('#correspondent').selectOption(a);
   await page.getByRole('button',{name:'进入这位笔友的信箱'}).click();
   await page.locator('#mail-recipient').waitFor();

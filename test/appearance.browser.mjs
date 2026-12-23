@@ -26,7 +26,7 @@ export async function runAppearanceChecks(browser, outputDir) {
       const page = await browser.newPage({ viewport: { width, height: 900 }, locale: "zh-CN", colorScheme: "dark", reducedMotion: "reduce" });
       const errors = []; page.on("pageerror", error => errors.push(error.message));
       try {
-        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
         assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
         await page.waitForFunction(id => typeof state !== "undefined" && state.sessions.some(entry => entry.id === id), session.id);
         await page.evaluate(id => applySession(state.sessions.find(entry => entry.id === id)), session.id);

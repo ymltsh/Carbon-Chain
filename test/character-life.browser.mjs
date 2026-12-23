@@ -24,7 +24,7 @@ export async function runCharacterLifeChecks(browser, outputDir) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     try {
-      await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "domcontentloaded" });
+      await page.goto(`http://127.0.0.1:${server.address().port}/ui`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => state.characters.length === 1 && !state.conversationViewLoading);
       await page.evaluate(async id => { await openPersistentDirectConversation(id, "normal"); await openCharacterProfile(id); }, bob.id);
       await page.locator("#characterProfileRecentBtn").click();

@@ -152,7 +152,8 @@ export npm_config_fund=false
   "$node_distribution/bin/node" scripts/scan-sensitive.mjs
 )
 
-for path in dist/src assets skills services/markitdown; do
+for path in dist/src assets skills services/markitdown dist/mail-workspace carbon/index.html carbon/manage.html carbon/manage.js carbon/native.css carbon/settings.css carbon/shell.js carbon/standalone.js carbon/tutor.mjs; do
+  mkdir -p "$(dirname "$application_root/$path")"
   /usr/bin/ditto "$source_root/$path" "$application_root/$path"
 done
 for path in package.json package-lock.json LICENSE THIRD_PARTY_NOTICES.md README.md README.zh-CN.md; do

@@ -15,7 +15,7 @@ export async function runPermissionChecks(browser) {
   page.on("pageerror", error => errors.push(error.message));
   try {
     await page.addInitScript(() => localStorage.setItem("yourchar.locale", "en"));
-    await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:${server.address().port}/ui`, { waitUntil: "domcontentloaded" });
     await page.locator("#managementBtn").click();
     await page.locator("#modulesTabBtn").click();
     await page.waitForFunction(() => state.agentPermissions?.workspaceAccess === "read_write");

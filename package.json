@@ -32,7 +32,7 @@
     "carbon": "node scripts/carbon.mjs",
     "carbon:web": "npm start",
     "carbon:demo": "node carbon/server.mjs",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && npm run build:workspace",
     "setup:markitdown": "uv sync --project services/markitdown --frozen --python 3.13.5",
     "bundle:markitdown": "node scripts/bundle-markitdown.mjs",
     "dev": "npm run build && node --disable-warning=ExperimentalWarning dist/src/server.js",
@@ -57,7 +57,8 @@
     "release:gate:real": "node scripts/release-gate.mjs --real",
     "package:launcher:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/launcher/build.ps1",
     "package:installer:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/installer/build.ps1",
-    "test:carbon:web": "node scripts/carbon-web-smoke.mjs"
+    "test:carbon:web": "node scripts/carbon-web-smoke.mjs",
+    "build:workspace": "vue-tsc -p carbon/workspace/tsconfig.json --noEmit && vite build --config carbon/workspace/vite.config.mjs"
   },
   "engines": {
     "node": ">=22.19.0"
@@ -66,8 +67,15 @@
   "devDependencies": {
     "@types/node": "^22.20.1",
     "@types/qrcode": "^1.5.5",
+    "@vitejs/plugin-vue": "6.1.2",
     "cloakbrowser": "^0.4.10",
-    "playwright-core": "^1.61.1"
+    "pinia": "3.0.4",
+    "playwright-core": "^1.61.1",
+    "vite": "7.3.8",
+    "vue": "3.5.48",
+    "vue-router": "4.6.5",
+    "vue-tsc": "3.4.4",
+    "vuetify": "3.13.8"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "1.4.0",

@@ -37,7 +37,7 @@ export async function runNavigationChecks(browser, outputDir) {
         });
         try {
           await page.addInitScript(value => localStorage.setItem("yourchar.locale", value), locale);
-          await page.goto(origin, { waitUntil: "domcontentloaded" });
+          await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
           await page.waitForFunction(() => typeof state !== "undefined" && state.modelProfiles.length > 0);
           assert.deepEqual(await page.locator(".nav-segmented > button").evaluateAll(buttons => buttons.map(button => button.id)), [
             "normalBtn", "scheduleBtn", "charactersBtn", "workspaceFilesBtn",

@@ -1,4 +1,5 @@
-import { letterRoutes, standaloneMailbox, penPalSetup, mailManagement } from "../carbon/web.js";
+import { workspaceHtml, serveWorkspaceAsset } from "../carbon/workspace.js";
+import { letterRoutes, standaloneMailbox, mailManagement } from "../carbon/web.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -735,17 +736,22 @@ async function route(input: {
     return;
   }
 
-  if (method === "GET" && /^\/mail(?:\/(?:inbox|sent|draft|favorite|setup|manage))?$/.test(pathname)) {
-    sendHtml(input.request, input.response, 200,
-      pathname === "/mail/setup" ? penPalSetup() : pathname === "/mail/manage" ? mailManagement() : standaloneMailbox());
+  if (method === "GET" && serveWorkspaceAsset(pathname,input.response)) return;
+
+  if (method === "GET" && ((pathname === "/" && !url.search) || pathname === "/mail/home" || pathname === "/mail/setup")) {
+    sendHtml(input.request, input.response, 200, workspaceHtml());
     return;
   }
 
-  if (
-    method === "GET" &&
-    (pathname === "/" || pathname === "/ui" || pathname === "/ui/index.html" || pathname === "/index.html")
-  ) {
-    sendHtml(input.request, input.response, 200, renderAppHtml());
+  if (method === "GET" && /^\/mail(?:\/(?:inbox|sent|draft|favorite|manage))?$/.test(pathname)) {
+    sendHtml(input.request, input.response, 200, pathname === "/mail/manage" ? mailManagement() : standaloneMailbox());
+    return;
+  }
+
+  if (method === "GET" && ["/","/ui","/ui/index.html","/index.html","/mail/legacy"].includes(pathname)) {
+    // Keep old query links and the transitional overlay accessible; /ui is the
+    // native workbench with its own visible navigation, not a hidden DOM host.
+    sendHtml(input.request, input.response, 200, renderAppHtml(["/","/index.html","/mail/legacy"].includes(pathname)));
     return;
   }
 

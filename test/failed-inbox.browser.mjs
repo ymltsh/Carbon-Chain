@@ -27,7 +27,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   const open = async () => {
-    await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:${server.address().port}/ui`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => state.characters.length === 1);
     await page.evaluate(id => openPersistentDirectConversation(id, "normal"), character.id);
     await page.waitForFunction(() => !state.conversationViewLoading && messageHistory?.initialized);

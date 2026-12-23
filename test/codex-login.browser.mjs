@@ -48,7 +48,7 @@ export async function runCodexLoginChecks(browser, outputDir) {
         });
         try {
           await page.addInitScript(value => localStorage.setItem("yourchar.locale", value), locale);
-          await page.goto(origin, { waitUntil: "domcontentloaded" });
+          await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
           await page.locator("#settingsBtn").click();
           await page.waitForFunction(() => document.querySelectorAll("#apiProvider option").length >= 5);
           await page.locator("#apiProvider").selectOption("openai-codex");

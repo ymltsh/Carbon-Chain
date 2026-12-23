@@ -11,7 +11,7 @@ import { reminderCss, reminderPolicyHtml, reminderCenterHtml, reminderScript } f
 import { usageCss, usagePanelHtml, usageScript } from "./ui-usage.js";
 import { streamingOrderScript } from "./streaming-order.js";
 
-export function renderAppHtml(): string {
+export function renderAppHtml(mailOverlay = false): string {
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -23725,7 +23725,7 @@ export function renderAppHtml(): string {
         .replaceAll("'", "&#039;");
     }
   </script>
-${dashboard()}
+${mailOverlay ? dashboard() : ""}
 </body>
 </html>`;
 }

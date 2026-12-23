@@ -60,7 +60,7 @@ export async function runImSettingsChecks(browser, outputDir) {
       const errors = [];
       page.on("pageerror", error => errors.push(error.message));
       try {
-        await page.goto("http://127.0.0.1:" + server.address().port, { waitUntil: "domcontentloaded" });
+        await page.goto("http://127.0.0.1:" + server.address().port + "/ui", { waitUntil: "domcontentloaded" });
         await page.waitForFunction(id => typeof state !== "undefined" && state.activeSessionId === id && !state.sessionDraft, conversation.id);
         await page.evaluate(() => { setUiMode("settings"); setSettingsTab("im"); });
         await page.waitForFunction(() => state.imRuntimeSettings && !nodes.refreshImChannelsBtn.disabled);

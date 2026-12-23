@@ -41,6 +41,10 @@ npm run carbon -- show ID
 单进程串行使用。同一来信仍是原生会话最近一轮时，恢复已完成的回复或交给原生重试机制。中途切换到其他对话轮次后不保证跨库恰好执行一次。使用专用状态目录和可信的角色及工具配置。Web 信箱运行说明见 README。
 
 
+## 网页入口与构建
+
+`npm run build` 先编译服务端，再以 vue-tsc 检查独立工作台并用 Vite 将生产资源写入 `dist/mail-workspace`。部署时保留该目录及仓库的 `carbon/` 资源；运行时不需要 Vite 开发服务器或 CDN。裸路径 `/` 与 `/mail/home` 提供通信首页，`/mail/setup` 提供首次配置；中文和英文仅覆盖这两页。`/mail/inbox`、`/mail/manage` 继续使用独立原生信箱，`/ui` 打开原生完整工作台，`/mail/legacy` 和 `/index.html` 保留过渡叠加界面。
+
 ## 独立信箱的端到端验收
 
 先运行 `npm ci --ignore-scripts` 和 `npm run build`。若已安装兼容的 Chromium，可运行：

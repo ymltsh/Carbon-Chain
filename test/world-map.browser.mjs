@@ -45,7 +45,7 @@ export async function runWorldMapChecks(browser, outputDir) {
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
       try {
-        await page.goto(origin, { waitUntil: "domcontentloaded" });
+        await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
         await page.locator("#charactersBtn").click();
         await page.waitForFunction(({ worldId, characterCount }) =>
           state.worldMaps.some((entry) => entry.worldId === worldId) && state.characters.length === characterCount,

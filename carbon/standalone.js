@@ -25,7 +25,7 @@ mailPicker.onchange=()=>{
   resetMailbox();void refresh();
 };
 const navigation=document.querySelector('aside');
-for(const [href,label] of [['/mail/setup','配置模型与笔友'],['/mail/manage','管理笔友与写作指导'],['/ui','旧版完整工作台 ↗']]){
+for(const [href,label] of [['/','通信首页'],['/mail/setup','配置模型与笔友'],['/mail/manage','管理笔友与写作指导'],['/ui','旧版完整工作台 ↗']]){
   const link=document.createElement('a');link.href=href;link.textContent=label;link.className='mail-link';
   navigation.insertBefore(link,navigation.querySelector('.grow'));
 }

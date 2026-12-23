@@ -17,7 +17,7 @@ export async function runCreatorChecks(browser, outputDir) {
     page.on("pageerror", error => errors.push(error.message));
     try {
       const url = `http://127.0.0.1:${server.address().port}`;
-      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await page.goto(url + "/ui", { waitUntil: "domcontentloaded" });
       await page.locator("#managementBtn").click();
       await page.locator("#creatorTabBtn").click();
       await page.locator(".creator-empty").waitFor();
@@ -76,7 +76,7 @@ async function runCreatorLocaleChecks(browser) {
   page.on("pageerror", error => errors.push(error.message));
   try {
     await page.addInitScript(() => localStorage.setItem("yourchar.locale", "en"));
-    await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:${server.address().port}/ui`, { waitUntil: "domcontentloaded" });
     await page.locator("#managementBtn").click(); await page.locator("#creatorTabBtn").click();
     await page.waitForFunction(() => document.querySelector("#creatorReviewTitle").textContent === "All drafts awaiting confirmation");
     assert.equal((await page.locator('[data-creator-start="world_builder"] strong').textContent()).trim(), "Quick build a world and characters");
@@ -132,7 +132,7 @@ async function runCreatorSessionChecks(browser, outputDir) {
   try {
     const url = `http://127.0.0.1:${server.address().port}`;
     const open = async () => {
-      await page.goto(url, { waitUntil: "domcontentloaded" });
+      await page.goto(url + "/ui", { waitUntil: "domcontentloaded" });
       await page.locator("#managementBtn").click();
       await page.locator("#creatorTabBtn").click();
     };
@@ -255,7 +255,7 @@ async function runCreatorRecoveryChecks(browser) {
     const first = await kernel.creator.send("继续", "creator-recovery-first", { newSession: true });
     runtime.model.enqueue([{ kind: "assistant_text", text: "另一个会话。" }]);
     const second = await kernel.creator.send("另一个会话", "creator-recovery-second", { newSession: true });
-    await page.goto(`http://127.0.0.1:${server.address().port}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:${server.address().port}/ui`, { waitUntil: "domcontentloaded" });
     await page.locator("#managementBtn").click();
     await page.locator("#creatorTabBtn").click();
     const idle = () => page.waitForFunction(() => !creatorSending && !creatorLoading && !creatorReloadPending);

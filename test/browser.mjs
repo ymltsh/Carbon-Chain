@@ -264,7 +264,7 @@ async function runDesktopWorkflow(browser, baseUrl, outputDir) {
       sessionConflicts.push(response.url());
     }
   });
-  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.goto(baseUrl + "/ui", { waitUntil: "domcontentloaded" });
   await assertSocialTheme(page);
   await assertViewport(page);
   await assertInteractiveBounds(page);
@@ -1710,7 +1710,7 @@ async function runMobileWorkflow(browser, baseUrl, outputDir) {
       },
     ]),
   }));
-  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.goto(baseUrl + "/ui", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => Boolean(document.querySelector("#sessionSelect")?.value));
   await assertViewport(page);
   await page.getByRole("button", { name: "聊天", exact: true }).click();
@@ -2119,7 +2119,7 @@ async function runMobileWorkflow(browser, baseUrl, outputDir) {
 async function runCompactDesktopWorkflow(browser, baseUrl, outputDir) {
   const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, locale: "zh-CN" });
   const errors = collectErrors(page);
-  await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await page.goto(baseUrl + "/ui", { waitUntil: "domcontentloaded" });
   await page.locator("#normalBtn").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "聊天", exact: true }).click();
   await page.locator("#header-right, .header-right").first().waitFor({ state: "visible" });

@@ -25,7 +25,7 @@ export async function runModelSettingsLayoutChecks(browser, outputDir) {
           const scenario = [width, locale, colorScheme].join("-");
           try {
             await page.addInitScript(value => localStorage.setItem("yourchar.locale", value), locale);
-            await page.goto(origin, { waitUntil: "domcontentloaded" });
+            await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
             await openModelSettings(page);
             await page.evaluate(() => document.fonts.ready);
             await assertModelLayout(page, scenario);
@@ -146,7 +146,7 @@ async function checkModelForm(browser, origin, kernel) {
   page.on("pageerror", error => errors.push(error.message));
   try {
     await page.addInitScript(() => localStorage.setItem("yourchar.locale", "zh-CN"));
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
     await openModelSettings(page);
     await page.route("**/api/v1/diagnostics/model/models", async route => {
       assert.equal(route.request().method(), "POST");

@@ -17,7 +17,6 @@ export function standaloneMailbox() {
 }
 
 const settingsPage=(name:string)=>asset(name).replace('/* settings styles */',()=>asset('settings.css'));
-export function penPalSetup() { return settingsPage('setup.html'); }
 export function mailManagement() {
   return settingsPage('manage.html').replace('/* management */', () => asset('manage.js'));
 }
@@ -63,7 +62,7 @@ export function letterRoutes(kernel: CompanionKernel){
     close(){stopped=true;clearInterval(timer);if(!running)mail?.close();},
     async handle(req:IncomingMessage,res:ServerResponse){
       const url=new URL(req.url||'/', 'http://localhost');
-      if(!['/letters','/check','/mail/settings/tutor'].includes(url.pathname))return false;
+      if(!['/letters','/check','/mail/settings/tutor','/mail/settings/workspace'].includes(url.pathname))return false;
       const json=(value:unknown,status=200)=>{
         res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
         res.end(JSON.stringify(value));return true;
@@ -72,6 +71,13 @@ export function letterRoutes(kernel: CompanionKernel){
       if(!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host))return json({},403);
       if(req.method==='POST')assertLocalControlPlaneMutation(req);
       else if(req.method!=='GET'||url.pathname==='/check')return json({},405);
+      if(url.pathname==='/mail/settings/workspace'){
+        if(req.method!=='GET')return json({},405);
+        // The landing page needs a directory, not other people's letters, credentials or role prompts.
+        const people=kernel.listCharacters().map(({id,name})=>({id,name}));
+        const profiles=kernel.listModelApiProfiles().profiles.filter(p=>p.enabled).map(({id,name,model})=>({id,name,model}));
+        return json({people,profiles,tutor:tutorSummary(kernel,open().tutorChoice()).available});
+      }
       if(url.pathname==='/mail/settings/tutor'){
         const box=open();
         if(req.method==='POST'){

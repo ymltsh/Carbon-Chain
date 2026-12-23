@@ -25,7 +25,7 @@ export async function runLocaleChecks(browser) {
   page.on("pageerror", error => errors.push(error.message));
   try {
     await page.addInitScript(() => localStorage.setItem("yourchar.locale", "en"));
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(id => typeof state !== "undefined" && state.sessions.some(entry => entry.id === id), session.id);
     await page.evaluate(id => applySession(state.sessions.find(entry => entry.id === id)), session.id);
     await page.waitForFunction(() => document.querySelector("#normalBtn span")?.textContent === "Chat");
@@ -126,7 +126,7 @@ async function assertChineseSettingsTabStaysSingleLine(browser, origin) {
     const page = await browser.newPage({ viewport: { width, height: 700 }, locale: "zh-CN", reducedMotion: "reduce" });
     try {
       await page.addInitScript(() => localStorage.setItem("yourchar.locale", "zh-CN"));
-      await page.goto(origin, { waitUntil: "domcontentloaded" });
+      await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
       await page.locator("#settingsBtn").click();
       const lines = await page.locator("#appearanceSettingsTabBtn").evaluate(element => {
         const range = document.createRange();
@@ -144,7 +144,7 @@ async function assertEnglishMobileSettingsTabWrapsCleanly(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 390, height: 700 }, locale: "en-US", reducedMotion: "reduce" });
   try {
     await page.addInitScript(() => localStorage.setItem("yourchar.locale", "en"));
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.goto(origin + "/ui", { waitUntil: "domcontentloaded" });
     await page.locator("#settingsBtn").click();
     const layout = await page.locator("#appearanceSettingsTabBtn").evaluate(element => {
       const bounds = element.getBoundingClientRect();
