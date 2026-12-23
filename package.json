@@ -60,9 +60,7 @@
     "package:installer:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/installer/build.ps1",
     "test:carbon:web": "node scripts/carbon-web-smoke.mjs",
     "build:workspace": "vue-tsc -p carbon/workspace/tsconfig.json --noEmit && vite build --config carbon/workspace/vite.config.mjs",
-    "lan:init": "node scripts/lan-init.mjs",
-    "start:lan": "node scripts/start-lan.mjs",
-    "test:carbon:lan": "node scripts/carbon-lan-smoke.mjs"
+    "test:carbon:network": "node scripts/test-network.mjs"
   },
   "engines": {
     "node": ">=22.19.0"

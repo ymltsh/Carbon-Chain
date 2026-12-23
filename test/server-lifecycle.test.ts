@@ -140,7 +140,7 @@ test("Carbon IM runtime mode overrides old aliases while explicit opt-in remains
   }
 });
 
-test("service entry point refuses a non-loopback listener", async () => {
+test("service entry point refuses a wildcard listener", async () => {
   const stateDir = mkdtempSync(join(tmpdir(), "rp-agent-service-bind-"));
   const port = await reservePort();
   const child = spawnService(stateDir, port, "0.0.0.0");

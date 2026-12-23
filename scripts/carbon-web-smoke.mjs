@@ -36,7 +36,7 @@ async function startApp(dir,port='0',delay='3'){
   assert.ok(process.env.npm_execpath,'Run via npm run test:carbon:web');
   app=spawn(process.execPath,[process.env.npm_execpath,'--silent','start'],{
     detached:process.platform!=='win32',stdio:['ignore','pipe','pipe'],
-    env:{...process.env,CARBON_HOST:'127.0.0.1',CARBON_PORT:port,CARBON_LAN_CONFIG:undefined,PORT:port,HOST:'127.0.0.1',CARBON_STATE_DIR:dir,CARBON_IM_RUNTIME_MODE:'off',
+    env:{...process.env,CARBON_HOST:'127.0.0.1',CARBON_PORT:port,CARBON_PROTOCOL:undefined,PORT:port,HOST:'127.0.0.1',CARBON_STATE_DIR:dir,CARBON_IM_RUNTIME_MODE:'off',
       CARBON_DELAY_SECONDS:delay,TUTOR_MODEL:'local-fixture',TUTOR_URL:service+'/tutor',TUTOR_KEY:''}
   });
   let output='';

@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网络设置 · Carbon Chain</title><style>/* settings styles */
+main{max-width:680px}fieldset{border:0;padding:0}input[type=checkbox]{width:auto}label{display:block;margin:16px 0}small{overflow-wrap:anywhere}#risk{color:#b45309}
+</style></head><body><main>
+<a href="/">← 通信首页</a> · <a href="/mail/manage">通信设置</a>
+<h1>网络设置</h1>
+<p>当前入口 <strong id="current"></strong></p>
+<section><fieldset id="options" disabled>
+<label><input id="enabled" type="checkbox"> 允许局域网访问完整工作台</label>
+<div id="lan" hidden>
+<label>服务器私有 IPv4 地址<input id="ip" placeholder="192.168.31.90" maxlength="15"></label>
+<label><input type="checkbox" checked id="secure"> 使用 HTTPS（推荐）</label>
+<p id="tls">首次启用时由 OpenSSL 生成证书。请在客户端信任启动日志指定的 ca.crt。</p>
+<div id="risk" hidden><label><input type="checkbox" id="accept"> 我了解 HTTP 会明文传输登录密码、信件和模型密钥，仅在可信测试网络使用。</label></div>
+<p>所有设备共享一个账号和完整权限。用户名 carbon，每次启动后的密码保存在状态目录的 web-password 文件中。</p>
+</div>
+<p>重启后入口 <strong id="preview"></strong></p>
+<button id="save">保存设置</button>
+</fieldset><p id="note" role="status"></p></section></main>
+<script>
+const $=id=>document.getElementById(id), api='/mail/settings/network';
+let port,override;
+$('current').textContent=location.origin;
+function preview(){
+  const on=$('enabled').checked,tls=$('secure').checked,ip=$('ip').value.trim();
+  $('lan').hidden=!on;$('tls').hidden=!tls;$('risk').hidden=tls;
+  $('save').disabled=on&&(!ip||(!tls&&!$('accept').checked));
+  $('preview').textContent=(on&&tls?'https':'http')+'://'+(on?(ip||'服务器IP'):'127.0.0.1')+':'+port;
+}
+$('options').oninput=preview;
+fetch(api).then(async r=>{
+  if(!r.ok)throw Error();
+  const v=await r.json();port=v.port;override=v.override;
+  $('enabled').checked=!!v.host;$('ip').value=v.host;$('secure').checked=v.https;
+  $('options').disabled=false;preview();
+  $('note').textContent=override?'当前环境变量覆盖网络设置。移除地址和协议变量后重启以应用保存值。':'保存后重启生效。';
+}).catch(()=>$('note').textContent='读取失败，请检查服务状态。');
+$('save').onclick=async()=>{
+  $('options').disabled=true;
+  try{
+    const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      host:$('enabled').checked?$('ip').value.trim():'',https:$('secure').checked,confirmHttp:$('accept').checked
+    })});
+    if(!r.ok)throw Error();
+    $('note').textContent=override?'已保存。移除地址和协议环境变量后重启。':'已保存。重启服务后请使用新地址。';
+  }catch{$('note').textContent='保存失败，请检查私有 IPv4 地址及 HTTP 风险确认。'}
+  finally{$('options').disabled=false}
+};
+</script></body></html>

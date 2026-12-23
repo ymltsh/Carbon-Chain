@@ -60,4 +60,12 @@ CARBON_CHROMIUM=/path/to/chromium npm run test:carbon:web
 
 ## 服务独立化
 
-本地监听：`CARBON_HOST`（限回环）及 `CARBON_PORT`，优先于 `HOST/PORT`。局域网使用[独立的令牌认证 HTTPS 信箱](docs/lan-mailbox.md)，不沿用本地管理路由。默认 IM 模式为 off；优先级 `CARBON_IM_RUNTIME_MODE`、`YOURCHAR_IM_RUNTIME_MODE`、`RP_AGENT_IM_RUNTIME_MODE`。显式 local 启动内置运行时；external 使用已有网关。显式 auto 兼容旧选择：指定网关走 external，否则非测试启动内置运行时。IM 关闭时旧凭据不会开放外部收件接口。
+## 网络
+
+WebUI 只监听一个地址。默认本机回环，局域网使用私有 IPv4。网络设置保存在状态目录的 `network.json`。可用 `CARBON_HOST` 和 `CARBON_PORT` 覆盖地址及端口。显式指定私有地址时协议默认 HTTPS，使用 `CARBON_PROTOCOL=http` 可切换为明文。局域网密码文件为 `web-password`，每次启动更换。HTTPS 首次启动生成 `tls-<IP>/ca.crt` 和有效期 180 天的服务器证书。到期后停止服务，移走对应的证书目录，再次启动并重新信任新的 CA。
+
+构建后运行 `npm run test:carbon:network`，在临时目录验证 HTTP 和 HTTPS 登录、配置写入、跨站拦截及寄信。测试需要 OpenSSL。
+
+## IM
+
+默认 IM 模式为 off；优先级 `CARBON_IM_RUNTIME_MODE`、`YOURCHAR_IM_RUNTIME_MODE`、`RP_AGENT_IM_RUNTIME_MODE`。显式 local 启动内置运行时；external 使用已有网关。显式 auto 兼容旧选择：指定网关走 external，否则非测试启动内置运行时。IM 关闭时旧凭据不会开放外部收件接口。

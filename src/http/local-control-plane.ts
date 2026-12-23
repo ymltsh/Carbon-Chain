@@ -1,13 +1,10 @@
-import {adminOrigin} from "../carbon/admin-http.js";
+import {webOrigin} from "../carbon/network.js";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { isAuthenticatedHeadlessApiRequest } from "./headless-auth.js";
 
 const controlCookieName = `rp_agent_local_control_${randomBytes(8).toString("hex")}`;
 const controlToken = randomBytes(32).toString("base64url");
-
-const adminToken = randomBytes(32).toString("base64url");
-const browserToken = (request: IncomingMessage) => adminOrigin(request) ? adminToken : controlToken;
 
 export type LocalControlPlaneErrorCode =
   | "LOCAL_CONTROL_METHOD_REJECTED"
@@ -36,10 +33,10 @@ export function attachLocalControlPlaneCookie(
   request: IncomingMessage,
   response: ServerResponse,
 ): void {
-  const secure = isAuthenticatedLazycatIngressEnvelope(request) ? "; Secure" : "";
+  const secure = webOrigin(request)?.startsWith("https://") || isAuthenticatedLazycatIngressEnvelope(request) ? "; Secure" : "";
   response.setHeader(
     "set-cookie",
-    `${controlCookieName}=${browserToken(request)}; HttpOnly; SameSite=Strict; Path=/${secure}`,
+    `${controlCookieName}=${controlToken}; HttpOnly; SameSite=Strict; Path=/${secure}`,
   );
 }
 
@@ -100,7 +97,7 @@ export function assertLocalControlPlaneMutation(request: IncomingMessage): void 
   }
 
   const suppliedTokens = cookieValues(request, controlCookieName);
-  if (suppliedTokens.length !== 1 || !tokensEqual(suppliedTokens[0], browserToken(request))) {
+  if (suppliedTokens.length !== 1 || !tokensEqual(suppliedTokens[0], controlToken)) {
     throw rejected(
       "LOCAL_CONTROL_TOKEN_REJECTED",
       "the local control-plane capability is missing or invalid",
@@ -140,7 +137,7 @@ function isAuthenticatedLazycatIngressEnvelope(request: IncomingMessage): boolea
 }
 
 function requestOrigin(request: IncomingMessage): string {
-  const lan=adminOrigin(request);
+  const lan=webOrigin(request);
   if(lan)return lan;
   const localAddress = normalizedLocalAddress(request.socket.localAddress);
   const localPort = request.socket.localPort;

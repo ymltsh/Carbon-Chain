@@ -1,6 +1,7 @@
 import { workspaceHtml, serveWorkspaceAsset } from "../carbon/workspace.js";
 import { letterRoutes, standaloneMailbox, mailManagement } from "../carbon/web.js";
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createWebServer, type WebAccess } from "../carbon/network.js";
+import { type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
@@ -225,6 +226,7 @@ import {
 } from "../im/index.js";
 
 export type HttpServerOptions = {
+  access?: WebAccess;
   kernel?: CompanionKernel;
   testMode?: boolean;
   testRuns?: TestRunRegistry;
@@ -236,11 +238,6 @@ export type HttpServerOptions = {
 };
 
 const ownedResourceDisposers = new WeakMap<Server, () => void>();
-const mailViews = new WeakMap<Server, ReturnType<typeof letterRoutes>["remoteMailbox"]>();
-export function remoteMailboxFor(server:Server){
-  const view=mailViews.get(server);if(!view)throw Error("Mailbox unavailable");return view;
-}
-
 export function disposeHttpServerOwnedResources(server: Server): void {
   ownedResourceDisposers.get(server)?.();
 }
@@ -270,7 +267,7 @@ export function createHttpServer(options: HttpServerOptions = {}) {
     ? configuredImGatewaySecret
     : undefined;
   const carbonMail = letterRoutes(kernel);
-  const server = createServer(async (request, response) => {
+  const server = createWebServer(options.access, async (request, response) => {
     try {
       if (await carbonMail.handle(request,response)) return;
       await route({
@@ -561,8 +558,7 @@ export function createHttpServer(options: HttpServerOptions = {}) {
     }
   };
   ownedResourceDisposers.set(server, disposeOwnedResources);
-  mailViews.set(server,carbonMail.remoteMailbox);
-  server.once("close", () => {mailViews.delete(server);carbonMail.close()});
+  server.once("close", () => {carbonMail.close()});
   server.once("close", disposeOwnedResources);
   const close = server.close.bind(server);
   server.close = ((callback?: (error?: Error) => void) => close((error?: Error) => {
