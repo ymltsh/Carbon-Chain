@@ -5,6 +5,7 @@ import type {IncomingMessage,ServerResponse} from "node:http";
 import type {CompanionKernel} from "../domain/kernel.js";
 import {assertLocalControlPlaneMutation} from "../http/local-control-plane.js";
 import {Mailbox} from "./mail.js";
+import { checkDraft, tutorSummary } from "./tutor.js";
 import {nativePost} from "./native.js";
 
 const asset = (name: string) => readFileSync(new URL('../../../carbon/' + name, import.meta.url), 'utf8');
@@ -15,7 +16,11 @@ export function standaloneMailbox() {
   return asset('index.html').replace('/* host adapter */', () => asset('standalone.js'));
 }
 
-export function penPalSetup() { return asset('setup.html'); }
+const settingsPage=(name:string)=>asset(name).replace('/* settings styles */',()=>asset('settings.css'));
+export function penPalSetup() { return settingsPage('setup.html'); }
+export function mailManagement() {
+  return settingsPage('manage.html').replace('/* management */', () => asset('manage.js'));
+}
 
 export function dashboard() {
   const html=asset('index.html');
@@ -33,7 +38,6 @@ export function letterRoutes(kernel: CompanionKernel){
   const scope=createHash('sha256').update(root||'ephemeral').digest('hex');
   const delay=Number(process.env.CARBON_DELAY_SECONDS??30)*1000;
   if(!Number.isSafeInteger(delay)||delay<0)throw Error('Invalid delivery delay');
-  const tutor=Boolean(process.env.TUTOR_URL&&process.env.TUTOR_MODEL);
   const compose=nativePost(kernel);
   const retry=new Map<string,number>();
   let mail:Mailbox|undefined, running=false, stopped=false;
@@ -59,7 +63,7 @@ export function letterRoutes(kernel: CompanionKernel){
     close(){stopped=true;clearInterval(timer);if(!running)mail?.close();},
     async handle(req:IncomingMessage,res:ServerResponse){
       const url=new URL(req.url||'/', 'http://localhost');
-      if(!['/letters','/check'].includes(url.pathname))return false;
+      if(!['/letters','/check','/mail/settings/tutor'].includes(url.pathname))return false;
       const json=(value:unknown,status=200)=>{
         res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
         res.end(JSON.stringify(value));return true;
@@ -67,7 +71,23 @@ export function letterRoutes(kernel: CompanionKernel){
       const host=req.headers.host||'';
       if(!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host))return json({},403);
       if(req.method==='POST')assertLocalControlPlaneMutation(req);
-      else if(req.method!=='GET'||url.pathname!=='/letters')return json({},405);
+      else if(req.method!=='GET'||url.pathname==='/check')return json({},405);
+      if(url.pathname==='/mail/settings/tutor'){
+        const box=open();
+        if(req.method==='POST'){
+          let raw='';req.setEncoding('utf8');
+          for await(const chunk of req){raw+=chunk;if(raw.length>2048)return json({},413)}
+          let value;
+          try{value=JSON.parse(raw)}catch{return json({},400)}
+          if(value?.mode==='env'||value?.mode==='off')box.setTutorChoice({mode:value.mode});
+          else if(value?.mode==='profile'&&typeof value.profileId==='string'){
+            const p=kernel.listModelApiProfiles().profiles.find(p=>p.id===value.profileId);
+            if(!p?.enabled)return json({error:'请选择已启用的模型。'},400);
+            box.setTutorChoice({mode:'profile',profileId:p.id});
+          }else return json({},400);
+        }
+        return json(tutorSummary(kernel,box.tutorChoice()));
+      }
       const characters=kernel.listCharacters().map(({name,id})=>({name,id}));
       const id=url.searchParams.get('character');
       const current=characters.find(c=>c.id===(id||process.env.CARBON_CHARACTER))??characters[0];
@@ -75,7 +95,7 @@ export function letterRoutes(kernel: CompanionKernel){
       const box=open();
       if(req.method==='GET'){
         box.deliver(Date.now());
-        return json({characters,character,name:current?.name||'请先创建角色',scope,live:true,tutor,
+        return json({characters,character,name:current?.name||'请先创建角色',scope,live:true,tutor:tutorSummary(kernel,box.tutorChoice()).available,
           retryAt:retry.get(character),letters:character?box.visible(character,'user'):[]});
       }
       if(!character||id!==character)return json({},409);
@@ -85,14 +105,14 @@ export function letterRoutes(kernel: CompanionKernel){
         const data=JSON.parse(raw);
         if(typeof data.body!=='string'||!data.body.trim()||data.body.length>12000)return json({},400);
         if(url.pathname==='/check'){
-          if(!tutor)return json({},400);
-          const {check}=await import(new URL('../../../carbon/tutor.mjs',import.meta.url).href);
-          return json({feedback:await check(data.body)});
+          const choice=box.tutorChoice();
+          if(!tutorSummary(kernel,choice).available)return json({},400);
+          return json({feedback:await checkDraft(kernel,choice,data.body)});
         }
         if(typeof data.id!=='string'||!/^[-0-9a-f]{36}$/.test(data.id))return json({},400);
         const sent=Date.now();
-        box.post({id:character+':'+data.id,character,sender:'user',body:data.body,sent,due:sent+delay});
-        return json({ok:true});
+        const status=box.submitUser({id:character+':'+data.id,character,body:data.body,sent,due:sent+delay});
+        return status==='conflict'?json({code:'LETTER_ID_CONFLICT',error:'请求标识与已寄出的正文不符。'},409):json({ok:true});
       }catch{return json({},502);}
     }
   };

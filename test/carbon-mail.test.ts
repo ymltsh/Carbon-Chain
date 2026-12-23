@@ -70,3 +70,18 @@ test("YourChar character model replies only after delivery", async t => {
   m.deliver(30);
   assert.match(m.visible(id,"user")[2].body,/piano/);
 });
+
+test("persist tutor choice and distinguish exact send replay from conflicting text", t => {
+  const dir=mkdtempSync(join(tmpdir(),"cc-choice-"));
+  const path=join(dir,"post.sqlite");let m=new Mailbox(path);
+  t.after(()=>{m.close();rmSync(dir,{recursive:true})});
+  assert.deepEqual(m.tutorChoice(),{mode:"env"});
+  m.setTutorChoice({mode:"profile",profileId:"coach"});
+  assert.equal(m.submitUser(first),"created");
+  m.close();m=new Mailbox(path);
+  assert.deepEqual(m.tutorChoice(),{mode:"profile",profileId:"coach"});
+  assert.equal(m.submitUser({...first,sent:4,due:22}),"replayed");
+  assert.equal(m.submitUser({...first,body:"Different text"}),"conflict");
+  assert.equal(m.visible("E","user")[0].body,first.body);
+  m.setTutorChoice({mode:"off"});assert.deepEqual(m.tutorChoice(),{mode:"off"});
+});

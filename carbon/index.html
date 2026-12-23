@@ -128,7 +128,7 @@ const $=id=>document.getElementById(id),body=document.body,text=document.querySe
 const titles={inbox:'收件箱',sent:'已寄出',draft:'草稿箱',favorite:'星标信件'};
 const independent=typeof standaloneRoute==='function';
 let folder=independent?standaloneRoute():'inbox',selected,writing=false,state,key,last='',loading=false,stars=new Set();
-let epoch=0,checking=0;
+let epoch=0,checking=0,checkBusy=false;
 const get=k=>localStorage.getItem(k),save=(k,v)=>localStorage.setItem(k,v);
 function size(n){
   n=Math.max(15,Math.min(26,n));save('cc-size',n);
@@ -224,7 +224,7 @@ $('sync').onclick=async()=>{ $('sync').disabled=true;await refresh();$('sync').d
 // Invalidate every callback belonging to the previous recipient before loading
 // the next. Never show a new recipient's name beside the old recipient's text.
 function resetMailbox(){
-  epoch++;checking++;loading=false;state=null;key=null;last='';selected=null;writing=false;stars=new Set();
+  epoch++;checking++;checkBusy=false;loading=false;state=null;key=null;last='';selected=null;writing=false;stars=new Set();
   body.classList.remove('detail','drawer');text.value='';text.readOnly=false;
   $('feedback').textContent='';$('status').textContent='正在载入信箱…';
   $('query').value='';$('total').textContent='';$('list').replaceChildren();
@@ -252,7 +252,8 @@ async function refresh(){
       catch{stars=new Set()}
       $('new').disabled=$('write').disabled=$('reply').disabled=!state.character;
       $('star').disabled=false;
-      if(first){$('send').disabled=false;$('check').disabled=!state.tutor}
+      if(first)$('send').disabled=false;
+      $('check').disabled=checkBusy||!state.tutor;
       $('info').textContent='通信对象 · '+state.name+(state.tutor?'　指导模型已配置':'　未配置指导模型');
       $('mode').textContent=state.live?'角色模式':'离线演示 · 预写回信';
       $('check').textContent=state.tutor?'语法检查':'未配置指导模型';
@@ -271,16 +272,20 @@ async function post(path,body){
   const response=await fetch(typeof endpoint==='function'?endpoint(path):path,{
     method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
   });
-  if(!response.ok)throw Error('request failed');return response.json();
+  if(!response.ok){
+    const failure=response.status===409?await response.json().catch(()=>({})):{};
+    throw Error(failure.code==='LETTER_ID_CONFLICT'?'LETTER_ID_CONFLICT':'request failed');
+  }
+  return response.json();
 }
 $('check').onclick=async()=>{
   const draft=text.value,revision=get(key+'id'),version=epoch,job=++checking;
   if(!state?.tutor||!draft.trim())return;
   const current=()=>version===epoch&&job===checking&&revision===get(key+'id')&&text.value===draft;
-  $('check').disabled=true;$('feedback').textContent='正在检查…';
+  checkBusy=true;$('check').disabled=true;$('feedback').textContent='正在检查…';
   try{const result=await post('/check',{body:draft});if(current())$('feedback').textContent=result.feedback}
   catch{if(current())$('feedback').textContent='检查失败，原文已保留。'}
-  finally{if(version===epoch&&job===checking)$('check').disabled=!state.tutor}
+  finally{if(version===epoch&&job===checking){checkBusy=false;$('check').disabled=!state.tutor}}
 };
 $('send').onclick=async()=>{
   if(!state?.character||!text.value.trim())return text.focus();
@@ -295,7 +300,8 @@ $('send').onclick=async()=>{
     if(version!==epoch)return;
     text.value='';$('feedback').textContent='';
     openFolder('sent');await refresh();
-  }catch{if(version===epoch)$('feedback').textContent='未确认寄出，请重试。'}
+  }catch(error){if(version===epoch)$('feedback').textContent=error.message==='LETTER_ID_CONFLICT'
+    ?'寄信标识与已寄出的原文不符。草稿已保留；请先核对已寄出，再编辑后寄出新版本。':'未确认寄出，请重试。'}
   finally{if(version===epoch){$('send').disabled=false;text.readOnly=false}}
 };
 refresh();setInterval(refresh,1500);

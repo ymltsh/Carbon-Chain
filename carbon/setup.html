@@ -2,18 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>初次通信设置 · Carbon Chain</title>
-<style>
-:root{color-scheme:light;--bg:#f4f6fb;--paper:#fff;--text:#222b43;--muted:#5f6b80;--line:#d6dce9;--accent:#414fd2}
-:root.dark{color-scheme:dark;--bg:#121621;--paper:#1d2331;--text:#e5e9f5;--muted:#adb8ce;--line:#44506a;--accent:#b2bdff}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:24px clamp(16px,4vw,40px) 48px}
-h1,h2{line-height:1.3}h1{margin:.6em 0 .25em}h2{font-size:1.25rem;margin-top:0}
-a{color:var(--accent)}p{color:var(--muted)}section{background:var(--paper);padding:clamp(18px,3vw,30px);border:1px solid var(--line);border-radius:16px;margin-top:18px}
-label{display:grid;font-weight:650;margin:.85em 0;gap:4px}input,textarea,select,button{max-width:100%;font:inherit;color:inherit}
-input,textarea,select{width:100%;padding:8px 12px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
-textarea{min-height:90px}button{padding:8px 16px;border:0;border-radius:8px;color:white;background:#4756d8;cursor:pointer}button:disabled{opacity:.55}p[role=status]:empty{display:none}
-</style></head><body><main>
+<style>/* settings styles */</style></head><body><main>
 <a href="/mail/inbox">← 返回信箱</a>
 <h1>准备第一次通信</h1><p>添加一个角色模型，再为笔友选择它。这里只新增配置，不会替换旧笔友的模型或改动当前收件人。</p>
 <section><h2>1 · 角色模型</h2>
@@ -36,7 +25,7 @@ textarea{min-height:90px}button{padding:8px 16px;border:0;border-radius:8px;colo
 <button id="enter" disabled>进入这位笔友的信箱</button>
 <p id="load-status" role="status"></p><button id="reload" type="button">重新读取列表</button>
 </section>
-<p>头像、既有模型与角色的完整编辑仍在 <a href="/ui">旧版工作台</a>。语法指导独立配置，不会将批改送入角色会话。</p>
+<p>已有模型、笔友头像和写作指导可在 <a href="/mail/manage">独立管理页</a> 修改。其他高级功能仍在 <a href="/ui">旧版工作台</a>。</p>
 </main><script>
 document.documentElement.classList.toggle('dark',localStorage.getItem('cc-theme')==='dark');
 const $=id=>document.getElementById(id),models=$('model-form'),characters=$('character-form');

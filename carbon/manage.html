@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>笔友与写作指导 · Carbon Chain</title><style>/* settings styles */</style></head><body><main>
+<a href="/mail/inbox">← 返回信箱</a><h1>通信设置</h1>
+<p>编辑对象与信箱收件人分别保存。修改配置不会替你切换收件人。</p>
+<nav aria-label="设置类别"><a href="#models">角色模型</a><a href="#people">笔友资料</a><a href="#tutor">写作指导</a><a href="#move">迁移草稿</a></nav>
+<p id="notice" role="status"></p>
+<section id="models"><h2>角色模型</h2><a href="/mail/setup">新增模型</a>
+<label>编辑哪项配置<select id="model-select"></select></label>
+<form id="model-edit"><label>配置名称<input id="model-name" required></label>
+<p id="provider"></p>
+<div id="compatible"><label>服务地址<input type="url" id="base-url"></label><label>模型 ID<input id="model-id" list="model-list"></label><datalist id="model-list"></datalist>
+<label>温度（留空使用默认值）<input id="temperature" type="number" min="0" max="2" step="any"></label>
+<label>最大输出 token（留空使用默认值）<input id="tokens" type="number" min="1" step="1"></label>
+<label>替换 API 密钥（留空保留）<input id="replacement" type="password" autocomplete="off"></label>
+<label class="inline"><input id="remove-key" type="checkbox">明确清除已保存密钥</label></div>
+<label class="inline"><input id="enabled" type="checkbox">启用此模型</label>
+<button>保存模型配置</button></form>
+<p class="hint">测试连接可能调用供应商并计费；读取模型列表或测试都只使用已保存的配置。</p>
+<div class="bar"><button id="discover">读取可用模型</button><button id="probe">测试已保存连接</button><button id="default">设为全局默认</button><button id="remove-model">删除模型…</button></div>
+<p id="model-note" role="status"></p></section>
+<section id="people" hidden><h2>笔友资料</h2><a href="/mail/setup">新建笔友</a>
+<label>正在编辑的笔友（不是收件人）<select id="person-select"></select></label>
+<form id="person-edit"><label>名字<input id="person-name" required maxlength="100"></label>
+<label>人格、背景与通信语言<textarea id="soul" required></textarea></label>
+<label>角色模型<select id="bound-model"></select></label><button>保存笔友资料</button></form>
+<h3>头像</h3><img id="portrait" alt="当前笔友头像" hidden>
+<label>新头像，PNG、JPEG 或 WebP，最多 512 KiB<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<div class="bar"><button id="upload">保存头像</button><button id="remove-photo">移除自定义头像…</button><button id="depart">移除笔友…</button></div>
+<p id="person-note" role="status"></p></section>
+<section id="tutor" hidden><h2>写作指导使用什么模型？</h2>
+<p>只有点击「语法检查」才发出当前草稿。不读取角色记忆或聊天历史，批改结果不写入信件。保存这里的选择会立即生效，但不会发送草稿。</p>
+<form id="tutor-edit"><label>指导来源<select id="tutor-mode"><option value="env">使用环境变量</option><option value="profile">使用已保存的模型</option><option value="off">关闭写作指导</option></select></label>
+<label id="tutor-profile-label" hidden>指导模型<select id="tutor-profile"></select></label>
+<p>未设置时沿用环境变量。明确选择模型或关闭后，环境变量不再生效；所选模型失效时不自动改投其他服务。</p><button>保存指导设置</button></form><p id="tutor-note" role="status"></p></section>
+<section id="move" hidden><h2>找回旧目录下的草稿与星标</h2>
+<p>仅适用于在同一浏览器、同一地址和端口搬移了同一份状态目录。SQLite 保存信件原文，浏览器则按状态目录和笔友保存草稿与星标。原目录路径仅在本机浏览器计算，不会发送。</p>
+<label>要恢复的笔友<select id="move-person"></select></label>
+<label>原状态目录的完整绝对路径<input id="old-path" autocomplete="off" spellcheck="false" placeholder="例如 /home/me/carbon-state"></label>
+<div class="bar"><button id="inspect">预览可恢复的数据</button><button id="restore" disabled>复制到当前信箱</button></div>
+<p id="move-note" role="status"></p><small>只复制所选笔友，不删除旧数据，不覆盖目标已有内容，也不会寄信。切换浏览器或主机名无法访问原存储。</small></section>
+<p><button id="reload">重新读取设置</button> · <a href="/ui">旧版完整工作台</a></p>
+</main><script>/* management */</script></body></html>

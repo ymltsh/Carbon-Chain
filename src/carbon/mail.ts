@@ -4,6 +4,7 @@ export type Letter = {
   id: string; character: string; sender: "user" | "character"; body: string;
   sent: number; due: number; delivered: number | null;
 };
+export type TutorChoice = { mode: "env" | "off" } | { mode: "profile"; profileId: string };
 export type Compose = (letter: Letter) => Promise<string>;
 
 export class Mailbox {
@@ -19,6 +20,9 @@ export class Mailbox {
         delivered INTEGER CHECK(delivered>=due));
       CREATE INDEX IF NOT EXISTS transit ON letters(due) WHERE delivered IS NULL;
       CREATE INDEX IF NOT EXISTS thread ON letters(character,sent);
+      CREATE TABLE IF NOT EXISTS carbon_tutor(
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1), mode TEXT NOT NULL CHECK(mode IN ('env','off','profile')),
+        profile_id TEXT, CHECK((mode='profile')=(profile_id IS NOT NULL)));
     `);
   }
   close() { this.db.close(); }
@@ -28,6 +32,25 @@ export class Mailbox {
       || !Number.isSafeInteger(l.due) || l.due < l.sent) throw Error("Invalid letter");
     return this.db.prepare(`INSERT INTO letters VALUES(?,?,?,?,?,?,NULL)
       ON CONFLICT(id) DO NOTHING`).run(l.id,l.character,l.sender,l.body,l.sent,l.due).changes;
+  }
+
+  tutorChoice(): TutorChoice {
+    const row = this.db.prepare("SELECT mode,profile_id FROM carbon_tutor WHERE singleton=1").get();
+    if (row?.mode === "profile") return {mode:"profile",profileId:String(row.profile_id)};
+    return {mode:row?.mode === "off" ? "off" : "env"};
+  }
+
+  setTutorChoice(choice: TutorChoice) {
+    this.db.prepare("INSERT OR REPLACE INTO carbon_tutor VALUES (1,?,?)")
+      .run(choice.mode,choice.mode==="profile" ? choice.profileId : null);
+  }
+
+  // A retry may repeat a committed request, not silently confirm different text.
+  submitUser(letter: Omit<Letter,"delivered"|"sender">): "created" | "replayed" | "conflict" {
+    if (this.post({...letter,sender:"user"})) return "created";
+    const original = this.db.prepare("SELECT character,sender,body FROM letters WHERE id=?").get(letter.id);
+    return original?.sender==="user" && original.character===letter.character && original.body===letter.body
+      ? "replayed" : "conflict";
   }
 
   deliver(now: number) {

@@ -50,3 +50,6 @@ CARBON_CHROMIUM=/path/to/chromium npm run test:carbon:web
 ```
 
 也可先用 `node node_modules/playwright-core/cli.js install chromium --only-shell` 安装 Playwright 对应版本，再运行 `npm run test:carbon:web`。测试启动实际的 `npm start`，使用临时状态目录与仅在回环地址监听的模拟角色/指导服务。不会修改平时使用的信箱、发送真实信件给外部服务或产生模型费用。移动宽度是桌面 Chromium 模拟，不代替真机验收。
+
+
+独立管理页的回归同时覆盖模型编辑与服务发现、显式连接测试、笔友及头像管理、指导模型选择优先级和失效时不回退。测试会停止真实服务、复制临时状态目录，再在原端口启动；检查在途信继续投递、草稿未被隐式合并，以及手动迁移不会覆盖冲突。重复寄出同一请求标识与原文返回成功；同标识但不同正文返回 409。此机制保证的是入箱去重，不是供应商端绝对只计费一次。

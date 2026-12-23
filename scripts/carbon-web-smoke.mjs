@@ -3,17 +3,21 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,cp} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 
 const stateDir=await mkdtemp(join(tmpdir(),'carbon-web-'));
+const movedDir=await mkdtemp(join(tmpdir(),'carbon-relocated-'));
 const rp=[],tutor=[];
 const fixture=createServer(async(req,res)=>{
+  if(req.url==='/v1/models'){
+    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({data:[{id:'fixture'},{id:'coach'}]}));return;
+  }
   let raw='';for await(const chunk of req)raw+=chunk;
-  const data=JSON.parse(raw),coaching=req.url==='/tutor';
+  const data=JSON.parse(raw),coaching=req.url==='/tutor'||data.model==='coach';
   (coaching?tutor:rp).push(data);
   const content=coaching?'Tutor only: violet-pencil':'Dear Lin, the piano is ready.';
   const base={id:'smoke',model:'fixture',created:1};
@@ -26,18 +30,17 @@ const fixture=createServer(async(req,res)=>{
   }
 });
 let browser,app;
-try{
-  fixture.listen(0,'127.0.0.1');await once(fixture,'listening');
-  const service='http://127.0.0.1:'+fixture.address().port;
+let service;
+async function startApp(dir,port='0',delay='3'){
   // "npm start" is kept as the entry point, not a development-only HTTP server.
   assert.ok(process.env.npm_execpath,'Run via npm run test:carbon:web');
   app=spawn(process.execPath,[process.env.npm_execpath,'--silent','start'],{
     detached:process.platform!=='win32',stdio:['ignore','pipe','pipe'],
-    env:{...process.env,PORT:'0',HOST:'127.0.0.1',YOURCHAR_STATE_DIR:stateDir,YOURCHAR_IM_RUNTIME_MODE:'off',
-      CARBON_DELAY_SECONDS:'0',TUTOR_MODEL:'local-fixture',TUTOR_URL:service+'/tutor',TUTOR_KEY:''}
+    env:{...process.env,PORT:port,HOST:'127.0.0.1',YOURCHAR_STATE_DIR:dir,YOURCHAR_IM_RUNTIME_MODE:'off',
+      CARBON_DELAY_SECONDS:delay,TUTOR_MODEL:'local-fixture',TUTOR_URL:service+'/tutor',TUTOR_KEY:''}
   });
   let output='';
-  const address=await new Promise((resolve,reject)=>{
+  return new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>reject(Error('startup timeout: '+output.slice(-1000))),45000);
     const fail=message=>{clearTimeout(timeout);reject(Error(message))};
     app.once('error',e=>fail(e.message));
@@ -48,6 +51,19 @@ try{
       if(found){clearTimeout(timeout);resolve(found[1])}
     });
   });
+}
+async function stopApp(){
+  if(app && app.exitCode===null){
+    const done=once(app,'close').catch(()=>{});
+    if(process.platform==='win32')await new Promise(resolve=>spawn('taskkill',['/PID',String(app.pid),'/T','/F'],{stdio:'ignore'}).once('close',resolve));
+    else process.kill(-app.pid,'SIGTERM');
+    await done;app=undefined;
+  }
+}
+try{
+  fixture.listen(0,'127.0.0.1');await once(fixture,'listening');
+  service='http://127.0.0.1:'+fixture.address().port;
+  const address=await startApp(stateDir);
   browser=await chromium.launch({headless:true,...(process.env.CARBON_CHROMIUM?{executablePath:process.env.CARBON_CHROMIUM}:{})});
   const page=await browser.newPage({viewport:{width:390,height:844}});
   page.setDefaultTimeout(12000);
@@ -148,15 +164,12 @@ try{
     localStorage.setItem(k,'legacy draft');localStorage.setItem(k+'id','00000000-0000-4000-8000-000000000001');
   },b);
   await page.goto(address+'/mail/draft');await editor.waitFor();assert.equal(await editor.inputValue(),'legacy draft');
+  const {managementAcceptance}=await import('./carbon-management-smoke.mjs');
+  await managementAcceptance({page,address,service,stateDir,movedDir,cp,a,b,rp,tutor,ids,stopApp,startApp});
   assert.deepEqual(errors,[]);
   console.log('PASS: npm start, mobile setup, two isolated drafts, upgrade, direct routes, stars, lost ACK retry, tutor isolation and local model reply');
 }finally{
   await browser?.close();
-  if(app && app.exitCode===null){
-    const done=once(app,'exit').catch(()=>{});
-    if(process.platform==='win32')await new Promise(resolve=>spawn('taskkill',['/PID',String(app.pid),'/T','/F'],{stdio:'ignore'}).once('close',resolve));
-    else process.kill(-app.pid,'SIGTERM');
-    await done;
-  }
-  fixture.closeAllConnections();await new Promise(resolve=>fixture.close(resolve));await rm(stateDir,{recursive:true,force:true});
+  await stopApp();
+  fixture.closeAllConnections();await new Promise(resolve=>fixture.close(resolve));await rm(stateDir,{recursive:true,force:true});await rm(movedDir,{recursive:true,force:true});
 }
