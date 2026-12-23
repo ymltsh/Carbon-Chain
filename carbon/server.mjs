@@ -10,7 +10,9 @@ if(process.argv.includes("--live")) throw Error("Use npm start for live mail");
 const port=Number(process.env.CARBON_PORT||8788);
 const delay=Number(process.env.CARBON_DELAY_SECONDS??2)*1000;
 if(!Number.isSafeInteger(delay)||delay<0) throw Error('Invalid delay');
-const root=resolve(process.env.YOURCHAR_STATE_DIR||'.carbon');
+const statePath=process.env.CARBON_STATE_DIR ?? process.env.YOURCHAR_STATE_DIR ?? ".carbon";
+if (!statePath.trim()) throw Error("State directory is set but empty");
+const root=resolve(statePath);
 mkdirSync(root,{recursive:true,mode:0o700});
 const character='eleanor', name='Eleanor Whitmore';
 const compose=async letter=>/piano/i.test(letter.body)

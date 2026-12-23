@@ -27,6 +27,7 @@ test("state directory resolution honors option and environment priority and secu
       cwd: root,
       stateDir: "option-state",
       environment: {
+        CARBON_STATE_DIR: "carbon-env",
         YOURCHAR_STATE_DIR: "yourchar-env",
         RP_AGENT_STATE_DIR: "legacy-env",
       },
@@ -35,6 +36,15 @@ test("state directory resolution honors option and environment priority and secu
     assert.equal(option.source, "option");
     assert.equal(option.migrationNeeded, false);
     assertMode700(option.stateDir!);
+
+    const carbonEnvironment = resolveStateDirectorySelection({
+      cwd: root,
+      environment: { CARBON_STATE_DIR: "carbon-env", YOURCHAR_STATE_DIR: "yourchar-env", RP_AGENT_STATE_DIR: "legacy-env" },
+    });
+    assert.equal(carbonEnvironment.stateDir, join(root, "carbon-env"));
+    assert.equal(carbonEnvironment.source, "carbon-env");
+    assert.equal(carbonEnvironment.migrationNeeded, false);
+    assertMode700(carbonEnvironment.stateDir!);
 
     const currentEnvironment = resolveStateDirectorySelection({
       cwd: root,
@@ -82,6 +92,14 @@ test("blank explicit paths are rejected before cwd permissions can be changed", 
       }),
       (error) => error instanceof StateDirectoryMigrationError && /empty/u.test(error.message),
     );
+    assert.throws(
+      () => resolveStateDirectorySelection({
+        cwd: root,
+        environment: { CARBON_STATE_DIR: " ", YOURCHAR_STATE_DIR: "fallback" },
+      }),
+      (error) => error instanceof StateDirectoryMigrationError && /CARBON_STATE_DIR is set but empty/u.test(error.message),
+    );
+    assert.equal(existsSync(join(root, "fallback")), false);
     assert.equal(lstatSync(root).mode & 0o777, 0o755);
   });
 });

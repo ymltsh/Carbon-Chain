@@ -152,7 +152,7 @@ export npm_config_fund=false
   "$node_distribution/bin/node" scripts/scan-sensitive.mjs
 )
 
-for path in dist/src assets skills services/markitdown dist/mail-workspace carbon/index.html carbon/manage.html carbon/manage.js carbon/native.css carbon/settings.css carbon/shell.js carbon/standalone.js carbon/tutor.mjs; do
+for path in dist/src assets skills services/markitdown dist/mail-workspace carbon/index.html carbon/manage.html carbon/manage.js carbon/native.css carbon/settings.css carbon/shell.js carbon/standalone.js carbon/tutor.mjs carbon/lan-review.html carbon/lan.html carbon/lan.js carbon/lan.css scripts/lan-init.mjs scripts/start-lan.mjs; do
   mkdir -p "$(dirname "$application_root/$path")"
   /usr/bin/ditto "$source_root/$path" "$application_root/$path"
 done
@@ -230,8 +230,8 @@ mkdir -p "$smoke_state"
 (
   # Match the launcher's working directory so readiness checks the bundled tools.
   cd "$application_root"
-  YOURCHAR_STATE_DIR="$smoke_state" \
-  YOURCHAR_IM_RUNTIME_MODE=off \
+  CARBON_STATE_DIR="$smoke_state" \
+  CARBON_IM_RUNTIME_MODE=off \
   HOST=127.0.0.1 \
   PORT="$smoke_port" \
   exec "$runtime_node" --disable-warning=ExperimentalWarning "$application_root/dist/src/server.js"
@@ -267,9 +267,9 @@ if ! "$runtime_node" -e '
     ? value.characters[0]
     : undefined;
   if (
-    character?.name !== "红莉栖" ||
-    !character?.soulMarkdown?.includes("牧濑红莉栖") ||
-    character?.avatarUrl !== "/assets/default-characters/kurisu-avatar-crop.png"
+    character?.name !== "林笺" ||
+    !character?.soulMarkdown?.includes("Carbon Chain") ||
+    character?.avatarUrl !== undefined
   ) process.exit(1);
 ' "$smoke_characters"
 then
@@ -280,20 +280,20 @@ fi
 if ! /usr/bin/curl --fail --silent --max-time 2 --output "$smoke_avatar" \
   "http://127.0.0.1:${smoke_port}/assets/default-characters/kurisu-avatar-crop.png"
 then
-  echo "Packaged runtime did not serve the bundled default avatar." >&2
+  echo "Packaged runtime did not serve the legacy character avatar." >&2
   tail -80 "$smoke_log" >&2
   exit 1
 fi
 if [[ "$(/usr/bin/shasum -a 256 "$smoke_avatar" | awk '{ print $1 }')" != \
   "0a76ba7859de879edeec379e0c9b29d4a19aacdb817aa493893c5ec7d008f4c3" ]]
 then
-  echo "Packaged default avatar checksum did not match the release source." >&2
+  echo "Packaged legacy avatar checksum did not match the release source." >&2
   exit 1
 fi
 kill -TERM "$smoke_pid"
 wait "$smoke_pid"
 smoke_pid=""
-"$runtime_node" -e 'const fs=require("node:fs");const log=fs.readFileSync(process.argv[1],"utf8");if(!log.includes("YourChar listening on")||!log.includes("YourChar stopped."))process.exit(1);' "$smoke_log"
+"$runtime_node" -e 'const fs=require("node:fs");const log=fs.readFileSync(process.argv[1],"utf8");if(!log.includes("Carbon Chain listening on")||!log.includes("Carbon Chain stopped."))process.exit(1);' "$smoke_log"
 
 mkdir -p "$output_dir"
 zip_path="$output_dir/${artifact_stem}.zip"

@@ -18,7 +18,7 @@ node scripts/carbon-smoke.mjs
 
 在项目根目录设置独立状态目录，避免使用原有聊天数据。首次启动在 Carbon Chain 内创建角色并配置兼容模型。网页会自动投递。若需要改用命令行，先停止网页服务。
 ```sh
-export YOURCHAR_STATE_DIR="$PWD/.carbon"
+export CARBON_STATE_DIR="$PWD/.carbon"
 npm start
 # 配好角色和模型后 Ctrl+C
 npm run carbon -- list
@@ -57,3 +57,7 @@ CARBON_CHROMIUM=/path/to/chromium npm run test:carbon:web
 
 
 独立管理页的回归同时覆盖模型编辑与服务发现、显式连接测试、笔友及头像管理、指导模型选择优先级和失效时不回退。测试会停止真实服务、复制临时状态目录，再在原端口启动；检查在途信继续投递、草稿未被隐式合并，以及手动迁移不会覆盖冲突。重复寄出同一请求标识与原文返回成功；同标识但不同正文返回 409。此机制保证的是入箱去重，不是供应商端绝对只计费一次。
+
+## 服务独立化
+
+本地监听：`CARBON_HOST`（限回环）及 `CARBON_PORT`，优先于 `HOST/PORT`。局域网使用[独立的令牌认证 HTTPS 信箱](docs/lan-mailbox.md)，不沿用本地管理路由。默认 IM 模式为 off；优先级 `CARBON_IM_RUNTIME_MODE`、`YOURCHAR_IM_RUNTIME_MODE`、`RP_AGENT_IM_RUNTIME_MODE`。显式 local 启动内置运行时；external 使用已有网关。显式 auto 兼容旧选择：指定网关走 external，否则非测试启动内置运行时。IM 关闭时旧凭据不会开放外部收件接口。

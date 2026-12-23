@@ -48,7 +48,8 @@ test("macOS release pipeline is portable, self-contained, and safety-scoped", ()
   assert.match(script, /--output "\$smoke_response"/u);
   assert.match(script, /api\/v1\/readiness/u);
   assert.match(script, /api\/v1\/characters/u);
-  assert.match(script, /character\?\.name !== "红莉栖"/u);
+  assert.match(script, /character\?\.name !== "林笺"/u);
+  assert.match(script, /character\?\.avatarUrl !== undefined/u);
   assert.match(script, /assets\/default-characters\/kurisu-avatar-crop\.png/u);
   assert.match(script, /0a76ba7859de879edeec379e0c9b29d4a19aacdb817aa493893c5ec7d008f4c3/u);
   assert.match(script, /hdiutil create/u);

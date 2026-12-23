@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { URL } from "node:url";
 import {
   DEFAULT_CHARACTER_AVATAR_PATH,
-  isDefaultCharacterName,
+  isLegacyDefaultCharacterName,
 } from "../app/default-character.js";
 import {
   CompanionKernel,
@@ -236,6 +236,10 @@ export type HttpServerOptions = {
 };
 
 const ownedResourceDisposers = new WeakMap<Server, () => void>();
+const mailViews = new WeakMap<Server, ReturnType<typeof letterRoutes>["remoteMailbox"]>();
+export function remoteMailboxFor(server:Server){
+  const view=mailViews.get(server);if(!view)throw Error("Mailbox unavailable");return view;
+}
 
 export function disposeHttpServerOwnedResources(server: Server): void {
   ownedResourceDisposers.get(server)?.();
@@ -282,7 +286,7 @@ export function createHttpServer(options: HttpServerOptions = {}) {
       });
     } catch (error) {
       if (response.headersSent || response.writableEnded) {
-        console.error("YourChar HTTP request failed after the response started", error);
+        console.error("Carbon Chain HTTP request failed after the response started", error);
         if (!response.writableEnded) response.destroy(asError(error));
         return;
       }
@@ -557,7 +561,8 @@ export function createHttpServer(options: HttpServerOptions = {}) {
     }
   };
   ownedResourceDisposers.set(server, disposeOwnedResources);
-  server.once("close", () => carbonMail.close());
+  mailViews.set(server,carbonMail.remoteMailbox);
+  server.once("close", () => {mailViews.delete(server);carbonMail.close()});
   server.once("close", disposeOwnedResources);
   const close = server.close.bind(server);
   server.close = ((callback?: (error?: Error) => void) => close((error?: Error) => {
@@ -757,7 +762,7 @@ async function route(input: {
 
   if (method === "GET" && pathname === "/api") {
     sendJson(input.response, 200, {
-      name: "YourChar",
+      name: "Carbon Chain",
       status: "ok",
       ui: "/ui",
       messageEndpoint: "POST /api/v1/sessions/{id}/messages",
@@ -6395,7 +6400,7 @@ function withCharacterAvatar(kernel: CompanionKernel, character: CharacterProfil
   return {
     ...character,
     avatarUrl: customAvatarUrl ?? (
-      isDefaultCharacterName(character.name) ? DEFAULT_CHARACTER_AVATAR_PATH : undefined
+      isLegacyDefaultCharacterName(character.name) ? DEFAULT_CHARACTER_AVATAR_PATH : undefined
     ),
   };
 }

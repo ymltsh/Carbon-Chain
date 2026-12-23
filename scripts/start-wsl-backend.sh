@@ -3,7 +3,7 @@ set -euo pipefail
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd -- "$project_root"
 case "$project_root" in /mnt/*) echo 'Keep the project on the WSL Linux filesystem, not a Windows drive.' >&2; exit 1;; esac
-case "${YOURCHAR_STATE_DIR:-}" in /mnt/*) echo 'Keep YourChar state on the WSL Linux filesystem.' >&2; exit 1;; esac
+case "${CARBON_STATE_DIR-${YOURCHAR_STATE_DIR-${RP_AGENT_STATE_DIR-}}}" in /mnt/*) echo 'Keep Carbon Chain state on the WSL Linux filesystem.' >&2; exit 1;; esac
 command -v node >/dev/null || { echo 'Install Linux Node.js 22.19+ inside WSL2.' >&2; exit 1; }
 node -e 'const [major,minor]=process.versions.node.split(".").map(Number);if(process.platform!=="linux" || major<22 || (major===22 && minor<19)) throw Error("Linux Node.js 22.19+ is required");'
 test -x /usr/bin/bwrap || { echo 'Install bubblewrap inside this WSL2 distribution.' >&2; exit 1; }

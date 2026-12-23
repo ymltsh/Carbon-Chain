@@ -1,5 +1,5 @@
 {
-  "name": "yourchar",
+  "name": "carbon-chain",
   "version": "0.2.1",
   "license": "MIT",
   "private": true,
@@ -7,6 +7,7 @@
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
   "bin": {
+    "carbon-chain-acp": "./dist/src/acp/stdio.js",
     "yourchar-acp": "./dist/src/acp/stdio.js"
   },
   "exports": {
@@ -27,7 +28,7 @@
       "import": "./dist/src/runtime-events/index.js"
     }
   },
-  "description": "Self-hosted AI characters with lasting memory, shared worlds, and tools for everyday life.",
+  "description": "Self-hosted AI pen pals with delayed letters, writing guidance, and private character worlds.",
   "scripts": {
     "carbon": "node scripts/carbon.mjs",
     "carbon:web": "npm start",
@@ -58,7 +59,10 @@
     "package:launcher:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/launcher/build.ps1",
     "package:installer:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/installer/build.ps1",
     "test:carbon:web": "node scripts/carbon-web-smoke.mjs",
-    "build:workspace": "vue-tsc -p carbon/workspace/tsconfig.json --noEmit && vite build --config carbon/workspace/vite.config.mjs"
+    "build:workspace": "vue-tsc -p carbon/workspace/tsconfig.json --noEmit && vite build --config carbon/workspace/vite.config.mjs",
+    "lan:init": "node scripts/lan-init.mjs",
+    "start:lan": "node scripts/start-lan.mjs",
+    "test:carbon:lan": "node scripts/carbon-lan-smoke.mjs"
   },
   "engines": {
     "node": ">=22.19.0"

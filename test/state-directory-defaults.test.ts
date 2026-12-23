@@ -95,6 +95,17 @@ test("state-directory resolution honors new then legacy environment and rejects 
     mkdirSync(legacy, { mode: 0o755 });
     chmodSync(legacy, 0o755);
     assert.equal(
+      resolveWithEnvironment(root, { CARBON_STATE_DIR: preferred, YOURCHAR_STATE_DIR: legacyConfigured }),
+      preferred,
+    );
+    const emptyCarbon = spawnSync(process.execPath, [stateDirectoryScript, "resolve", root], {
+      cwd: projectRoot,
+      encoding: "utf8",
+      env: { ...defaultStateEnvironment(), CARBON_STATE_DIR: " ", YOURCHAR_STATE_DIR: preferred },
+    });
+    assert.notEqual(emptyCarbon.status, 0);
+    assert.match(emptyCarbon.stderr, /CARBON_STATE_DIR is set but empty/u);
+    assert.equal(
       resolveWithEnvironment(root, {
         YOURCHAR_STATE_DIR: preferred,
         RP_AGENT_STATE_DIR: legacyConfigured,
@@ -421,6 +432,7 @@ test("deployment assets use .yourchar while retaining legacy service and databas
 
 function defaultStateEnvironment(): NodeJS.ProcessEnv {
   const environment = { ...process.env };
+  delete environment.CARBON_STATE_DIR;
   delete environment.YOURCHAR_STATE_DIR;
   delete environment.RP_AGENT_STATE_DIR;
   return environment;
@@ -428,7 +440,7 @@ function defaultStateEnvironment(): NodeJS.ProcessEnv {
 
 function resolveWithEnvironment(
   root: string,
-  values: { YOURCHAR_STATE_DIR?: string; RP_AGENT_STATE_DIR?: string },
+  values: { CARBON_STATE_DIR?: string; YOURCHAR_STATE_DIR?: string; RP_AGENT_STATE_DIR?: string },
 ): string {
   return execFileSync(process.execPath, [stateDirectoryScript, "resolve", root], {
     cwd: projectRoot,

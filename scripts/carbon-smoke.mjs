@@ -36,7 +36,7 @@ try {
   assert.doesNotMatch(JSON.stringify(request),/Not yet visible/);
   mail.deliver(5);
   assert.match(mail.visible(character,"user").at(-1).body,/piano/);
-  console.log("PASS: YourChar → local model → delivered letter");
+  console.log("PASS: Carbon Chain → local model → delivered letter");
 } finally {
   server.close();
   kernel.dispose();

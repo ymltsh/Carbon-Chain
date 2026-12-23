@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>局域网来稿审批 · Carbon Chain</title><style>/* settings styles */
+.letter{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:65vh;overflow:auto;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;unicode-bidi:plaintext}
+</style></head><body><main>
+<a href="/mail/inbox">← 返回信箱</a> · <a href="/">通信首页</a>
+<h1>局域网来稿审批</h1>
+<p>手机等局域网设备提交的来稿不是已寄出的信件。请在本机逐封核对收件人和正文。批准后，信件将按原有投递规则处理，角色模型可能调用已授权的工具，并产生模型费用。不要批准来历不明的内容。</p>
+<button id="reload" type="button">重新读取待审批来稿</button>
+<p id="notice" role="status" aria-live="polite"></p><div id="requests"></div>
+</main><script>
+'use strict';
+document.documentElement.classList.toggle('dark',localStorage.getItem('cc-theme')==='dark');
+const $=id=>document.getElementById(id), endpoint='/mail/lan-review/requests';
+let busy=false;
+async function get(){const res=await fetch(endpoint,{credentials:'same-origin',cache:'no-store'});if(!res.ok)throw Error('无法读取来稿。');return res.json()}
+function render(rows){
+  $('requests').replaceChildren();
+  if(!rows.length){const p=document.createElement('p');p.textContent='暂无待审批来稿。';$('requests').append(p);return}
+  for(const row of rows){
+    const section=document.createElement('section'),name=document.createElement('h2'),meta=document.createElement('p'),body=document.createElement('pre'),bar=document.createElement('div');
+    name.textContent='收件人：'+(row.name??'已移除笔友');meta.textContent='提交时间：'+new Date(row.created).toLocaleString();
+    body.className='letter';body.tabIndex=0;body.textContent=row.body;bar.className='bar';
+    const approve=document.createElement('button'),reject=document.createElement('button');
+    approve.type=reject.type='button';approve.textContent='批准并寄信';approve.disabled=row.name===null;
+    reject.textContent='拒绝，不寄出';approve.onclick=()=>decide(row,'approved');reject.onclick=()=>decide(row,'rejected');
+    bar.append(approve,reject);section.append(name,meta,body,bar);$('requests').append(section);
+  }
+}
+async function load(){
+  if(busy)return;busy=true;$('reload').disabled=true;$('requests').inert=true;$('notice').textContent='';
+  try{render((await get()).submissions)}catch{$('requests').replaceChildren();$('notice').textContent='无法读取来稿，请重试。'}
+  finally{busy=false;$('reload').disabled=false;$('requests').inert=false}
+}
+async function decide(row,decision){
+  if(busy)return;
+  if(decision==='approved'&&!confirm('批准寄给「'+row.name+'」？信件可能触发角色模型和工具。'))return;
+  busy=true;$('reload').disabled=true;$('requests').inert=true;$('notice').textContent='';
+  try{
+    const result=await fetch(endpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({character:row.character,id:row.id,decision,expectedName:row.name})});
+    if(!result.ok)throw Error('未能确认审批，请重新读取。');
+    render((await get()).submissions);$('notice').textContent=decision==='approved'?'已批准并进入投递流程。':'已拒绝，未寄出。';
+  }catch{$('requests').replaceChildren();$('notice').textContent='未能确认审批结果。请重新读取，不要重复操作。'}
+  finally{busy=false;$('reload').disabled=false;$('requests').inert=false}
+}
+$('reload').onclick=load;void load();
+</script></body></html>

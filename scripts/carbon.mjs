@@ -8,7 +8,9 @@ import { createTestRuntime } from "../dist/src/testing/index.js";
 
 const [command, id, ...args] = process.argv.slice(2);
 const demo = command === "demo";
-const dir = resolve(process.env.YOURCHAR_STATE_DIR || ".carbon");
+const statePath = process.env.CARBON_STATE_DIR ?? process.env.YOURCHAR_STATE_DIR ?? ".carbon";
+if (!statePath.trim()) throw Error("State directory is set but empty");
+const dir = resolve(statePath);
 if (!demo) mkdirSync(dir,{recursive:true,mode:0o700});
 const mail = new Mailbox(demo ? ":memory:" : join(dir,"post.sqlite"));
 const delay = Number(process.env.CARBON_DELAY_SECONDS ?? 30)*1000;

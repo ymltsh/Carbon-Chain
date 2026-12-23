@@ -11,7 +11,7 @@ const root=mkdtempSync(join(tmpdir(),'carbon-web-'));
 const tutor=createServer((req,res)=>res.end(JSON.stringify({choices:[{message:{content:'private feedback'}}]})));
 tutor.listen(0,'127.0.0.1');await once(tutor,'listening');
 const port=18788, url='http://127.0.0.1:'+port;
-const child=spawn(process.execPath,['carbon/server.mjs'],{env:{...process.env,CARBON_PORT:port,YOURCHAR_STATE_DIR:root,CARBON_DELAY_SECONDS:1,TUTOR_KEY:'',TUTOR_MODEL:'fixture',TUTOR_URL:'http://127.0.0.1:'+tutor.address().port},stdio:['ignore','pipe','inherit']});
+const child=spawn(process.execPath,['carbon/server.mjs'],{env:{...process.env,CARBON_PORT:port,CARBON_STATE_DIR:root,CARBON_DELAY_SECONDS:1,TUTOR_KEY:'',TUTOR_MODEL:'fixture',TUTOR_URL:'http://127.0.0.1:'+tutor.address().port},stdio:['ignore','pipe','inherit']});
 
 try{
   await once(child.stdout,'data');

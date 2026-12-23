@@ -29,7 +29,7 @@ export type ResolveStateDirectoryOptions = {
 
 export type ResolvedStateDirectory = {
   stateDir?: string;
-  source: "disabled" | "option" | "yourchar-env" | "legacy-env" | "yourchar-default" | "legacy-default";
+  source: "disabled" | "option" | "carbon-env" | "yourchar-env" | "legacy-env" | "yourchar-default" | "legacy-default";
   /** True only when the implicit legacy default remains in use. */
   migrationNeeded: boolean;
 };
@@ -59,6 +59,12 @@ export function resolveStateDirectorySelection(
   }
 
   const environment = options.environment ?? process.env;
+  const carbonEnvironmentPath = environment.CARBON_STATE_DIR;
+  if (carbonEnvironmentPath !== undefined) {
+    const stateDir = resolveEnvironmentPath(cwd, "CARBON_STATE_DIR", carbonEnvironmentPath);
+    ensureStateRoot(stateDir, true);
+    return { stateDir, source: "carbon-env", migrationNeeded: false };
+  }
   const currentEnvironmentPath = environment.YOURCHAR_STATE_DIR;
   if (currentEnvironmentPath !== undefined) {
     const stateDir = resolveEnvironmentPath(cwd, "YOURCHAR_STATE_DIR", currentEnvironmentPath);

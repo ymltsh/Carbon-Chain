@@ -74,7 +74,7 @@ test("headless API requires one exact Bearer token without browser bootstrap", a
 
     const descriptor = await headlessFetch(origin, "");
     assert.equal(descriptor.status, 200);
-    assert.equal(((await descriptor.json()) as { name: string }).name, "YourChar");
+    assert.equal(((await descriptor.json()) as { name: string }).name, "Carbon Chain");
 
     const sessions = await headlessFetch(origin, "/sessions");
     assert.equal(sessions.status, 200);

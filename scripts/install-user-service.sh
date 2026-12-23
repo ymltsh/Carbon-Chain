@@ -62,6 +62,7 @@ if systemctl --user cat rp-agent.service >/dev/null 2>&1; then
   if ! "$node_path" - "$existing_environment" "$state_dir" "$legacy_state_dir" <<'NODE'
 const [serialized, currentState, legacyState] = process.argv.slice(2);
 const allowedByName = new Map([
+  ["CARBON_STATE_DIR", currentState],
   ["YOURCHAR_STATE_DIR", currentState],
   ["RP_AGENT_STATE_DIR", legacyState],
 ]);

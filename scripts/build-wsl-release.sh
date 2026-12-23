@@ -226,7 +226,7 @@ fi
 
 echo "== Assembling payload =="
 mkdir -p "$payload_root/bin" "$payload_root/scripts"
-for path in dist assets skills node_modules package.json LICENSE THIRD_PARTY_NOTICES.md services/markitdown carbon/index.html carbon/manage.html carbon/manage.js carbon/native.css carbon/settings.css carbon/shell.js carbon/standalone.js carbon/tutor.mjs; do
+for path in dist assets skills node_modules package.json LICENSE THIRD_PARTY_NOTICES.md services/markitdown carbon/index.html carbon/manage.html carbon/manage.js carbon/native.css carbon/settings.css carbon/shell.js carbon/standalone.js carbon/tutor.mjs carbon/lan-review.html carbon/lan.html carbon/lan.js carbon/lan.css scripts/lan-init.mjs scripts/start-lan.mjs; do
   if [[ -e "$source_root/$path" ]]; then
     mkdir -p "$(dirname "$payload_root/$path")"
     cp -a "$source_root/$path" "$payload_root/$path"

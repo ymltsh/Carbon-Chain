@@ -11,6 +11,9 @@ export function resolveStateDirectory({
     return resolveConfiguredStatePath(cwd, "state directory argument", explicit);
   }
 
+  if (environment.CARBON_STATE_DIR !== undefined) {
+    return resolveConfiguredStatePath(cwd, "CARBON_STATE_DIR", environment.CARBON_STATE_DIR);
+  }
   if (environment.YOURCHAR_STATE_DIR !== undefined) {
     return resolveConfiguredStatePath(cwd, "YOURCHAR_STATE_DIR", environment.YOURCHAR_STATE_DIR);
   }
@@ -24,7 +27,7 @@ export function resolveStateDirectory({
   const legacyExists = stateDirectoryStatus(legacyPath, "legacy .rp-agent state path");
   if (defaultExists && legacyExists) {
     throw new Error(
-      "both .yourchar and legacy .rp-agent exist; set YOURCHAR_STATE_DIR explicitly after resolving the conflict",
+      "both .yourchar and legacy .rp-agent exist; set CARBON_STATE_DIR explicitly after resolving the conflict",
     );
   }
   return legacyExists ? legacyPath : defaultPath;

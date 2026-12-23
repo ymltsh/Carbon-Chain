@@ -1,7 +1,7 @@
 {
-  "name": "YourChar",
-  "short_name": "YourChar",
-  "description": "Personal schedule companion and character world agent",
+  "name": "Carbon Chain",
+  "short_name": "Carbon Chain",
+  "description": "AI pen pals, delayed letters, and writing guidance",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

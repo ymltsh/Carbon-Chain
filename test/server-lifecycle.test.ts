@@ -6,7 +6,7 @@ import { createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { DEFAULT_CHARACTER_AVATAR_PATH } from "../src/app/default-character.js";
+import { DEFAULT_CHARACTER_AVATAR_PATH, DEFAULT_CHARACTER_NAME } from "../src/app/default-character.js";
 import { CompanionKernel } from "../src/domain/kernel.js";
 import { createHttpServer } from "../src/http/router.js";
 
@@ -39,13 +39,25 @@ test("SIGTERM releases the service writer lease for an immediate process restart
   let first: ChildProcessWithoutNullStreams | undefined;
   let second: ChildProcessWithoutNullStreams | undefined;
   try {
-    first = spawnService(stateDir, port);
+    first = spawnService(stateDir, port, "127.0.0.1", {
+      YOURCHAR_IM_GATEWAY_URL: "http://127.0.0.1:1",
+      YOURCHAR_IM_GATEWAY_TOKEN: "test-legacy-token-not-secret",
+    });
     await waitForHealthy(first, port);
+    const channels = await fetch(`http://127.0.0.1:${port}/api/v1/im/channels`);
+    assert.equal((await channels.json()).gateway.configured, false);
+    const disabledIngress = await fetch(`http://127.0.0.1:${port}/api/v1/im/gateway/events`, {
+      method: "POST",
+      headers: { authorization: "Bearer test-legacy-token-not-secret", "content-type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(disabledIngress.status, 503);
+    assert.equal((await disabledIngress.json()).code, "IM_GATEWAY_INGRESS_DISABLED");
     const firstCharacters = await listServiceCharacters(port);
     assert.equal(firstCharacters.length, 1);
-    assert.equal(firstCharacters[0]?.name, "红莉栖");
-    assert.match(firstCharacters[0]?.soulMarkdown ?? "", /脑科学研究者/u);
-    assert.equal(firstCharacters[0]?.avatarUrl, DEFAULT_CHARACTER_AVATAR_PATH);
+    assert.equal(firstCharacters[0]?.name, DEFAULT_CHARACTER_NAME);
+    assert.match(firstCharacters[0]?.soulMarkdown ?? "", /林笺.*Carbon Chain/u);
+    assert.equal(firstCharacters[0]?.avatarUrl, undefined, "the new starter must not inherit the legacy Kurisu portrait");
     const defaultAvatar = await fetch(`http://127.0.0.1:${port}${DEFAULT_CHARACTER_AVATAR_PATH}`);
     assert.equal(defaultAvatar.status, 200);
     assert.equal(defaultAvatar.headers.get("content-type"), "image/png");
@@ -59,20 +71,71 @@ test("SIGTERM releases the service writer lease for an immediate process restart
     assert.deepEqual(firstExit, { code: 0, signal: null });
     first = undefined;
 
+    // Add one existing legacy persona while the service is stopped. Its ID,
+    // custom soul, and fallback portrait must survive reopening.
+    const stored = new CompanionKernel({ stateDir, startScheduler: false });
+    const legacy = stored.createCharacter({ name: "红莉栖", soulMarkdown: "# Existing customized soul" });
+    stored.dispose();
+
     second = spawnService(stateDir, port);
     await waitForHealthy(second, port);
     const response = await fetch(`http://127.0.0.1:${port}/api/health`);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: "ok" });
     const restartedCharacters = await listServiceCharacters(port);
-    assert.equal(restartedCharacters.length, 1);
-    assert.equal(restartedCharacters[0]?.id, defaultCharacterId);
+    assert.equal(restartedCharacters.length, 2);
+    assert.equal(restartedCharacters.find(c => c.name === DEFAULT_CHARACTER_NAME)?.id, defaultCharacterId);
+    const legacyAfterRestart = restartedCharacters.find(c => c.id === legacy.id);
+    assert.equal(legacyAfterRestart?.soulMarkdown, legacy.soulMarkdown);
+    assert.equal(legacyAfterRestart?.avatarUrl, DEFAULT_CHARACTER_AVATAR_PATH);
     const secondExit = await stopService(second, "SIGTERM");
     assert.deepEqual(secondExit, { code: 0, signal: null });
     second = undefined;
   } finally {
     if (first) await forceStop(first);
     if (second) await forceStop(second);
+    rmSync(stateDir, { recursive: true, force: true });
+  }
+});
+
+test("Carbon IM runtime mode overrides old aliases while explicit opt-in remains", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "carbon-im-opt-in-"));
+  const port = await reservePort();
+  let child: ChildProcessWithoutNullStreams | undefined;
+  try {
+    const oldConfig = {
+      RP_AGENT_IM_RUNTIME_MODE: "external",
+      RP_AGENT_IM_GATEWAY_URL: "http://127.0.0.1:1",
+      RP_AGENT_IM_GATEWAY_TOKEN: "test-legacy-token-not-secret",
+    };
+    const configured = async () => {
+      const response = await fetch(`http://127.0.0.1:${port}/api/v1/im/channels`);
+      assert.equal(response.status, 200);
+      return (await response.json()).gateway.configured;
+    };
+    child = spawnService(stateDir, port, "127.0.0.1", { ...oldConfig, CARBON_IM_RUNTIME_MODE: "off" });
+    await waitForHealthy(child, port);
+    assert.equal(await configured(), false);
+    assert.deepEqual(await stopService(child, "SIGTERM"), { code: 0, signal: null });
+    child = undefined;
+
+    child = spawnService(stateDir, port, "127.0.0.1", oldConfig);
+    await waitForHealthy(child, port);
+    assert.equal(await configured(), true);
+    assert.deepEqual(await stopService(child, "SIGTERM"), { code: 0, signal: null });
+    child = undefined;
+
+    child = spawnService(stateDir, port, "127.0.0.1", {
+      CARBON_IM_RUNTIME_MODE: "auto",
+      CARBON_IM_GATEWAY_URL: "http://127.0.0.1:1",
+      CARBON_IM_GATEWAY_TOKEN: "test-carbon-token-not-secret",
+    });
+    await waitForHealthy(child, port);
+    assert.equal(await configured(), true);
+    assert.deepEqual(await stopService(child, "SIGTERM"), { code: 0, signal: null });
+    child = undefined;
+  } finally {
+    if (child) await forceStop(child);
     rmSync(stateDir, { recursive: true, force: true });
   }
 });
@@ -98,6 +161,7 @@ function spawnService(
   stateDir: string,
   port: number,
   host = "127.0.0.1",
+  imEnvironment: NodeJS.ProcessEnv = {},
 ): ChildProcessWithoutNullStreams {
   return spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "dist/src/server.js"], {
     cwd: process.cwd(),
@@ -105,8 +169,23 @@ function spawnService(
       ...process.env,
       HOST: host,
       PORT: String(port),
+      CARBON_STATE_DIR: stateDir,
+      YOURCHAR_STATE_DIR: undefined,
       RP_AGENT_STATE_DIR: stateDir,
       RP_AGENT_TEST_MODE: "0",
+      CARBON_IM_RUNTIME_MODE: undefined,
+      YOURCHAR_IM_RUNTIME_MODE: undefined,
+      RP_AGENT_IM_RUNTIME_MODE: undefined,
+      CARBON_IM_GATEWAY_URL: undefined,
+      YOURCHAR_IM_GATEWAY_URL: undefined,
+      RP_AGENT_IM_GATEWAY_URL: undefined,
+      CARBON_IM_GATEWAY_TOKEN: undefined,
+      YOURCHAR_IM_GATEWAY_TOKEN: undefined,
+      RP_AGENT_IM_GATEWAY_TOKEN: undefined,
+      CARBON_IM_GATEWAY_INGRESS_TOKEN: undefined,
+      YOURCHAR_IM_GATEWAY_INGRESS_TOKEN: undefined,
+      RP_AGENT_IM_GATEWAY_INGRESS_TOKEN: undefined,
+      ...imEnvironment,
     },
     stdio: ["pipe", "pipe", "pipe"],
   });

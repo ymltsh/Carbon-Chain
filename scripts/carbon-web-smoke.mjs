@@ -36,7 +36,7 @@ async function startApp(dir,port='0',delay='3'){
   assert.ok(process.env.npm_execpath,'Run via npm run test:carbon:web');
   app=spawn(process.execPath,[process.env.npm_execpath,'--silent','start'],{
     detached:process.platform!=='win32',stdio:['ignore','pipe','pipe'],
-    env:{...process.env,PORT:port,HOST:'127.0.0.1',YOURCHAR_STATE_DIR:dir,YOURCHAR_IM_RUNTIME_MODE:'off',
+    env:{...process.env,CARBON_HOST:'127.0.0.1',CARBON_PORT:port,CARBON_LAN_CONFIG:undefined,PORT:port,HOST:'127.0.0.1',CARBON_STATE_DIR:dir,CARBON_IM_RUNTIME_MODE:'off',
       CARBON_DELAY_SECONDS:delay,TUTOR_MODEL:'local-fixture',TUTOR_URL:service+'/tutor',TUTOR_KEY:''}
   });
   let output='';
@@ -47,7 +47,7 @@ async function startApp(dir,port='0',delay='3'){
     app.once('exit',code=>fail('start exited: '+code+' '+output.slice(-1000)));
     app.stderr.on('data',b=>{output+=b.toString()});
     app.stdout.on('data',b=>{
-      output+=b.toString();const found=output.match(/YourChar listening on (http:\/\/127\.0\.0\.1:\d+)/);
+      output+=b.toString();const found=output.match(/Carbon Chain listening on (http:\/\/127\.0\.0\.1:\d+)/);
       if(found){clearTimeout(timeout);resolve(found[1])}
     });
   });

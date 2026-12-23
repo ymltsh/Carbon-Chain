@@ -81,12 +81,12 @@ test("server serves chat UI and debug model traces", async () => {
     const inlineScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gu)].at(-1)?.[1] ?? "";
     assert.ok(inlineScript.length > 1_000);
     assert.doesNotThrow(() => new Script(inlineScript, { filename: "rendered-rp-agent-ui.js" }));
-    assert.match(inlineScript, /const defaultCharacterNames = \["红莉栖","牧濑红莉栖"\]/u);
+    assert.match(inlineScript, /const defaultCharacterNames = \["林笺","红莉栖","牧濑红莉栖"\]/u);
     const defaultCharacterSelectionScript = inlineScript.match(
       /function preferredDefaultCharacterId[\s\S]*?(?=\n    async function loadCharacters)/,
     )?.[0] ?? "";
     const defaultCharacterSelectionContext: Record<string, any> = {
-      defaultCharacterNames: ["红莉栖", "牧濑红莉栖"],
+      defaultCharacterNames: ["林笺", "红莉栖", "牧濑红莉栖"],
       state: {
         characters: [
           { id: "custom", name: "用户角色" },
@@ -100,6 +100,8 @@ test("server serves chat UI and debug model traces", async () => {
       "\nthis.preferredDefaultCharacterIdForTest = preferredDefaultCharacterId;",
     ).runInNewContext(defaultCharacterSelectionContext);
     assert.equal(defaultCharacterSelectionContext.preferredDefaultCharacterIdForTest(), "kurisu");
+    defaultCharacterSelectionContext.state.characters.push({ id: "new-starter", name: "林笺" });
+    assert.equal(defaultCharacterSelectionContext.preferredDefaultCharacterIdForTest(), "new-starter");
     defaultCharacterSelectionContext.state.characters = [
       { id: "custom", name: "用户角色" },
       { id: "full-kurisu", name: "牧濑红莉栖" },
@@ -1807,7 +1809,7 @@ test("server serves chat UI and debug model traces", async () => {
       background_color: string;
       icons: Array<{ src: string; sizes: string }>;
     };
-    assert.equal(manifest.name, "YourChar");
+    assert.equal(manifest.name, "Carbon Chain");
     assert.equal(manifest.theme_color, "#f5f5f5");
     assert.equal(manifest.background_color, "#f5f5f5");
     assert.equal(manifest.icons.some((icon) => icon.sizes === "192x192"), true);

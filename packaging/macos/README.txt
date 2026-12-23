@@ -5,10 +5,10 @@ Open YourChar.app to start the private loopback service and use YourChar in its
 native macOS window. Requires Apple Silicon and macOS 13 or newer. The app
 contains Node.js and Python/MarkItDown; neither needs a separate installation.
 
-On a fresh installation, YourChar creates and selects Kurisu (红莉栖), including
-her bundled avatar, as the default character so you can start chatting
-immediately after configuring a model. Existing application data and character
-choices are left unchanged.
+On a fresh installation, Carbon Chain creates Lin Jian (林笺), a pen pal
+for letter writing, without an inherited character portrait. Set up a model
+and select your correspondent before writing the first letter. Existing
+application data and character choices remain unchanged.
 
 To upgrade, quit YourChar with Command-Q, back up the application data directory,
 then replace /Applications/YourChar.app with this app. Do not delete the data
