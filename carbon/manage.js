@@ -16,14 +16,18 @@ async function api(url,method='GET',data){
   const response=await fetch(url,{method,credentials:'same-origin',signal:AbortSignal.timeout(40000),
     ...(data===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})});
   if(!response.ok){
-    if(response.status===409)throw Error('配置发生冲突或服务正在使用资源（HTTP 409）。请稍后重新读取后再操作。');
+    if(response.status===409){
+      const problem=await response.json().catch(()=>null);
+      if(problem?.code==='CONTROL_PLANE_BUSY')throw Error('后台任务仍在执行，操作未执行。请稍后再试。');
+      throw Error('配置发生冲突（HTTP 409）。请重新读取，核对当前状态后再操作。');
+    }
     throw Error('请求未完成（HTTP '+response.status+'）。请重新读取确认，不要重复提交。');
   }
   return response.json();
 }
 async function run(note,job){
   if(busy)return;
-  busy=true;main.inert=true;main.setAttribute('aria-busy','true');
+  say(note,'');busy=true;main.inert=true;main.setAttribute('aria-busy','true');
   try{await job()}catch(e){say(note,e instanceof Error?e.message:'操作未完成。')}
   finally{main.inert=false;main.removeAttribute('aria-busy');busy=false}
 }

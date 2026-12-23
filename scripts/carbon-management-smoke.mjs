@@ -96,9 +96,10 @@ export async function managementAcceptance({page,address,service,stateDir,movedD
     page.once('dialog',d=>d.accept('Birch'));await el('depart').click();
     const res=await removal;
     if(res.ok())break;
-    const raw=await res.text().catch(e=>String(e));let code;try{code=JSON.parse(raw).code}catch{}
-    if(res.status()!==409||code!=='CONTROL_PLANE_BUSY'||attempt>=19)
-      assert.fail('character deletion: '+res.status()+' '+res.statusText()+' '+raw);
+    if(res.status()!==409||attempt>=19)assert.fail('character deletion: '+res.status());
+    // The page consumes its fetch body once; DevTools may not retain a second
+    // copy after a same-port restart. Only the exact known rejection is retried.
+    await el('person-note').getByText('后台任务仍在执行，操作未执行。请稍后再试。',{exact:true}).waitFor();
     await page.waitForTimeout(350);
   }
   await el('person-note').getByText('笔友已移除。').waitFor();
