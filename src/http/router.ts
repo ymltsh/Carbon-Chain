@@ -1,4 +1,4 @@
-import {letterRoutes} from "../carbon/web.js";
+import { letterRoutes, standaloneMailbox, penPalSetup } from "../carbon/web.js";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -732,6 +732,12 @@ async function route(input: {
         ? { quality: await judgeFeatureTestQuality(kernel, result, judgeModelProfileId, characterId) }
         : {}),
     });
+    return;
+  }
+
+  if (method === "GET" && /^\/mail(?:\/(?:inbox|sent|draft|favorite|setup))?$/.test(pathname)) {
+    sendHtml(input.request, input.response, 200,
+      pathname === "/mail/setup" ? penPalSetup() : standaloneMailbox());
     return;
   }
 

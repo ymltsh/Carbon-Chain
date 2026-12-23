@@ -25,6 +25,9 @@ style.textContent=`
 `;
 root.append(style);
 const side=root.querySelector('aside'),anchor=side.querySelector('.grow');
+const standaloneLink=page.createElement('a');
+standaloneLink.href='/mail/inbox';standaloneLink.textContent='进入独立信箱 ↗';
+standaloneLink.className='mail-link';side.insertBefore(standaloneLink,anchor);
 const label=page.createElement('small');label.textContent='角色与系统';side.insertBefore(label,anchor);
 const picker=page.createElement('select');picker.id='recipient';picker.setAttribute('aria-label','选择通信角色');
 root.getElementById('mode').before(picker);

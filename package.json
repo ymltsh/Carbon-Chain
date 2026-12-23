@@ -56,7 +56,8 @@
     "release:gate": "node scripts/release-gate.mjs",
     "release:gate:real": "node scripts/release-gate.mjs --real",
     "package:launcher:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/launcher/build.ps1",
-    "package:installer:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/installer/build.ps1"
+    "package:installer:windows": "powershell -ExecutionPolicy Bypass -File packaging/windows/installer/build.ps1",
+    "test:carbon:web": "node scripts/carbon-web-smoke.mjs"
   },
   "engines": {
     "node": ">=22.19.0"

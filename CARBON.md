@@ -39,3 +39,14 @@ npm run carbon -- show ID
 信箱保存原文，原生会话另有带信封提示的消息和回复。旧版信件保留在信箱，已回复的历史不会自动重放。助手草稿和批改结果不经此通道。角色发出的回复在生成时已进入原生会话，信箱在投递到期后才显示。不要同时从原生私聊窗口查看或操作同一会话，以免提前看到回信。
 
 单进程串行使用。同一来信仍是原生会话最近一轮时，恢复已完成的回复或交给原生重试机制。中途切换到其他对话轮次后不保证跨库恰好执行一次。使用专用状态目录和可信的角色及工具配置。Web 信箱运行说明见 README。
+
+
+## 独立信箱的端到端验收
+
+先运行 `npm ci --ignore-scripts` 和 `npm run build`。若已安装兼容的 Chromium，可运行：
+
+```sh
+CARBON_CHROMIUM=/path/to/chromium npm run test:carbon:web
+```
+
+也可先用 `node node_modules/playwright-core/cli.js install chromium --only-shell` 安装 Playwright 对应版本，再运行 `npm run test:carbon:web`。测试启动实际的 `npm start`，使用临时状态目录与仅在回环地址监听的模拟角色/指导服务。不会修改平时使用的信箱、发送真实信件给外部服务或产生模型费用。移动宽度是桌面 Chromium 模拟，不代替真机验收。

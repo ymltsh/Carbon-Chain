@@ -7,8 +7,17 @@ import {assertLocalControlPlaneMutation} from "../http/local-control-plane.js";
 import {Mailbox} from "./mail.js";
 import {nativePost} from "./native.js";
 
+const asset = (name: string) => readFileSync(new URL('../../../carbon/' + name, import.meta.url), 'utf8');
+
+// The standalone mailbox and legacy overlay share the same reader, composer,
+// and storage format. Only their navigation/recipient adapters differ.
+export function standaloneMailbox() {
+  return asset('index.html').replace('/* host adapter */', () => asset('standalone.js'));
+}
+
+export function penPalSetup() { return asset('setup.html'); }
+
 export function dashboard() {
-  const asset=(path:string)=>readFileSync(new URL('../../../carbon/'+path,import.meta.url),'utf8');
   const html=asset('index.html');
   const css=html.split('<style>')[1].split('</style>')[0]
     .replace(':root',':host').replace(/\bbody\b/g,'.cc');
