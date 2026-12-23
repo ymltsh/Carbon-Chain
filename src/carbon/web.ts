@@ -1,3 +1,4 @@
+import {lanSettings,saveLanSettings} from './lan-settings.js';
 import {existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
@@ -97,11 +98,22 @@ export function letterRoutes(kernel: CompanionKernel){
     close(){stopped=true;clearInterval(timer);if(!running)mail?.close();},
     async handle(req:IncomingMessage,res:ServerResponse){
       const url=new URL(req.url||'/', 'http://localhost');
-      if(!['/letters','/check','/mail/settings/tutor','/mail/settings/workspace','/mail/lan-review','/mail/lan-review/requests'].includes(url.pathname))return false;
+      if(!['/mail/settings/lan','/letters','/check','/mail/settings/tutor','/mail/settings/workspace','/mail/lan-review','/mail/lan-review/requests'].includes(url.pathname))return false;
       const json=(value:unknown,status=200)=>{
         res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
         res.end(JSON.stringify(value));return true;
       };
+      if(url.pathname==='/mail/settings/lan'){
+        if(!root||!localReviewRequest(req)||url.search)return json({},403);
+        if(req.method==='GET')return json({...lanSettings(root),override:process.env.CARBON_LAN_CONFIG!==undefined||process.env.CARBON_LAN_HTTP!==undefined});
+        if(req.method!=='POST')return json({},405);
+        assertLocalControlPlaneMutation(req);
+        let body='';
+        req.setEncoding('utf8');
+        for await(const chunk of req){body+=chunk;if(body.length>1024)return json({},413)}
+        try{return json(saveLanSettings(root,JSON.parse(body)))}
+        catch{return json({error:'invalid-settings'},400)}
+      }
       if(url.pathname==='/mail/lan-review'||url.pathname==='/mail/lan-review/requests'){
         res.setHeader('Cross-Origin-Resource-Policy','same-origin');
         res.setHeader('X-Content-Type-Options','nosniff');

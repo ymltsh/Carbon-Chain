@@ -13,6 +13,7 @@ import {
 import { createHttpServer, disposeHttpServerOwnedResources, remoteMailboxFor } from "./http/router.js";
 import { createBundledTypeScriptLspRuntimeConfiguration } from "./lsp/index.js";
 
+import {savedListener} from "./carbon/lan-settings.js";
 import {loadLanConfig,httpTestConfig} from "./carbon/lan-config.js";
 import {createLanServer} from "./carbon/lan.js";
 const httpHost=process.env.CARBON_LAN_HTTP;
@@ -21,7 +22,7 @@ if(httpHost!==undefined){
   if(!process.stdout.isTTY)throw Error("Temporary LAN HTTP needs an interactive terminal for the disposable password");
   console.warn("警告：HTTP 不加密口令和信件，仅用于隔离网络和测试数据。");
 }
-const lanConfig=httpHost!==undefined?httpTestConfig(httpHost):process.env.CARBON_LAN_CONFIG===undefined?undefined:loadLanConfig(process.env.CARBON_LAN_CONFIG);
+const explicitLan=httpHost!==undefined?httpTestConfig(httpHost):process.env.CARBON_LAN_CONFIG===undefined?undefined:loadLanConfig(process.env.CARBON_LAN_CONFIG);
 const port = Number(process.env.CARBON_PORT ?? process.env.PORT ?? 8765);
 const host = process.env.CARBON_HOST ?? process.env.HOST ?? "127.0.0.1";
 const testMode = process.env.RP_AGENT_TEST_MODE === "1";
@@ -105,15 +106,24 @@ const server = createHttpServer({
   imGatewaySecret: imRuntimeMode === "off" ? "" :
     process.env.CARBON_IM_GATEWAY_INGRESS_TOKEN ?? process.env.CARBON_IM_GATEWAY_TOKEN,
 });
+function configuredLan(){
+  if(explicitLan||!store.stateDir||testMode)return explicitLan;
+  try{return savedListener(store.stateDir)}
+  catch(error){console.error('LAN disabled. Check local network settings.',error);return undefined}
+}
+const lanConfig=configuredLan();
 const lanServer=lanConfig?createLanServer(lanConfig,remoteMailboxFor(server)):undefined;
 if(lanServer&&lanConfig){
+  try{
   await new Promise<void>((done,fail)=>{
     lanServer.once("error",fail);
     lanServer.listen(lanConfig.port,lanConfig.host,()=>{lanServer.removeListener("error",fail);done()});
   });
   if("httpTest" in lanConfig){
-    console.log(`临时信箱 http://${lanConfig.host}:${lanConfig.port}/  用户 carbon  本次密码 ${lanConfig.token} （来稿需本机批准）`);
+    if(explicitLan)console.log(`临时信箱 http://${lanConfig.host}:${lanConfig.port}/  用户 carbon  本次密码 ${lanConfig.token} （来稿需本机批准）`);
+    else console.log(`HTTP 信箱 http://${lanConfig.host}:${lanConfig.port}/ 用户 carbon`);
   }else console.log("Carbon Chain LAN mailbox: https://"+lanConfig.host+":"+lanConfig.port+"/ (local approval required to send)");
+  }catch(error){if(explicitLan)throw error;console.error("LAN disabled. Check address and port.",error)}
 }
 server.listen(port, host, () => {
   const address = server.address();

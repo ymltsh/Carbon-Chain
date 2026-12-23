@@ -3,7 +3,21 @@
 .letter{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;max-height:65vh;overflow:auto;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;unicode-bidi:plaintext}
 </style></head><body><main>
 <a href="/mail/inbox">← 返回信箱</a> · <a href="/">通信首页</a>
-<h1>局域网来稿审批</h1>
+<h1>局域网设置</h1>
+<section id="network">
+<fieldset id="options" disabled>
+<legend>信箱访问</legend>
+<label><input type="checkbox" id="enabled"> 开放局域网信箱</label>
+<label>服务器私有 IPv4 <input id="ip" placeholder="192.168.31.90" maxlength="15"></label>
+<label><input type="checkbox" checked id="secure"> 使用 HTTPS（推荐）</label>
+<p id="tlsInfo">首次启用时自动生成证书。请按终端提示将 ca.crt 安装到自己的设备。登录用户名为 carbon。</p>
+<label id="risk" hidden><input type="checkbox" id="accept"> 我了解 HTTP 下密码和信件可能被截获或篡改，仅在隔离网络中测试。</label>
+<p id="address"></p>
+<button id="saveLan" type="button">保存局域网设置</button>
+</fieldset>
+<p role="status" id="lanStatus">正在读取配置…</p>
+</section>
+<h2>局域网来稿审批</h2>
 <p>手机等局域网设备提交的来稿不是已寄出的信件。请在本机逐封核对收件人和正文。批准后，信件将按原有投递规则处理，角色模型可能调用已授权的工具，并产生模型费用。不要批准来历不明的内容。</p>
 <button id="reload" type="button">重新读取待审批来稿</button>
 <p id="notice" role="status" aria-live="polite"></p><div id="requests"></div>
@@ -11,6 +25,35 @@
 'use strict';
 document.documentElement.classList.toggle('dark',localStorage.getItem('cc-theme')==='dark');
 const $=id=>document.getElementById(id), endpoint='/mail/lan-review/requests';
+{
+  const api='/mail/settings/lan', note=$('lanStatus');
+  function preview(){
+    const secure=$('secure').checked, on=$('enabled').checked;
+    $('risk').hidden=secure||!on;
+    $('tlsInfo').hidden=!secure;
+    $('saveLan').disabled=on&&(!$('ip').value.trim()||(!secure&&!$('accept').checked));
+    $('address').textContent=on?'重启后地址：'+(secure?'https':'http')+'://'+($('ip').value.trim()||'服务器IP')+':8766/':'仅允许本机访问';
+  }
+  $('options').oninput=preview;
+  fetch(api).then(async r=>{
+    if(!r.ok)throw Error();
+    const v=await r.json();
+    $('enabled').checked=v.enabled;$('ip').value=v.host;$('secure').checked=v.https;
+    $('options').disabled=false;preview();
+    note.textContent=v.override?'当前由环境变量覆盖。请移除 CARBON_LAN_HTTP 和 CARBON_LAN_CONFIG，使用 npm start 应用设置。':'保存后需重启服务。终端会显示密码文件位置。';
+  }).catch(()=>note.textContent='无法读取设置，请从本机控制台访问。');
+  $('saveLan').onclick=async()=>{
+    $('options').disabled=true;
+    try{
+      const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        enabled:$('enabled').checked,host:$('ip').value.trim(),https:$('secure').checked,confirmHttp:$('accept').checked
+      })});
+      if(!r.ok)throw Error();
+      note.textContent='已保存。停止旧进程后，在同一数据目录下取消局域网环境变量并运行 npm start。';
+    }catch{note.textContent='保存失败，请检查私有 IPv4 地址、HTTP 风险确认及本机登录状态。'}
+    finally{$('options').disabled=false}
+  };
+}
 let busy=false;
 async function get(){const res=await fetch(endpoint,{credentials:'same-origin',cache:'no-store'});if(!res.ok)throw Error('无法读取来稿。');return res.json()}
 function render(rows){
