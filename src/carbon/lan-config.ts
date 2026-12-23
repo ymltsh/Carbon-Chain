@@ -1,7 +1,7 @@
 import {readFileSync,statSync} from "node:fs";
 import {dirname,resolve,isAbsolute} from "node:path";
 import {isIPv4} from "node:net";
-import {X509Certificate} from "node:crypto";
+import {X509Certificate,randomBytes} from "node:crypto";
 import {createSecureContext} from "node:tls";
 
 export function isLanAddress(host:unknown):host is string {
@@ -31,4 +31,10 @@ export function loadLanConfig(file:string):LanConfig{
     throw Error("LAN: certificate must be currently valid and match the configured IP address");
   createSecureContext({key,cert,minVersion:"TLSv1.2"});
   return {host:c.host,port:c.port,cert,key,token};
+}
+
+export type HttpTestConfig={httpTest:true,host:string,port:number,token:string};
+export function httpTestConfig(host:string):HttpTestConfig {
+  if(!isLanAddress(host))throw Error("CARBON_LAN_HTTP requires a private IPv4 address");
+  return {httpTest:true,host,port:8766,token:randomBytes(18).toString("base64url")};
 }

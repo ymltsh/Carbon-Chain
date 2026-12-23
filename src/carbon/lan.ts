@@ -1,10 +1,9 @@
 import {createServer} from "node:https";
 import {createHash,timingSafeEqual} from "node:crypto";
 import {readFileSync} from "node:fs";
-import type {IncomingMessage,ServerResponse} from "node:http";
-import type {LanConfig} from "./lan-config.js";
-import type {letterRoutes} from "./web.js";
-type Mail=ReturnType<typeof letterRoutes>["remoteMailbox"];
+import {createServer as createHttp, type RequestListener,type IncomingMessage,type ServerResponse} from "node:http";
+import type {LanConfig,HttpTestConfig} from "./lan-config.js";
+import type {RemoteMailbox as Mail} from "./mail.js";
 const hash=(s:string)=>createHash("sha256").update(s).digest();
 const text=(f:string)=>readFileSync(new URL("../../../carbon/"+f,import.meta.url),"utf8");
 function only(req:IncomingMessage,k:string){const a=req.headersDistinct[k];return a?.length===1?a[0]:undefined}
@@ -13,15 +12,15 @@ async function readSmallJson(req:IncomingMessage){const chunks:Buffer[]=[];let n
   for await(const b of req){n+=b.length;if(n>64000)throw Error("length");chunks.push(b)}
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
-// A distinct TLS server with a narrow domain adapter. It has no reference to
+// A distinct mailbox server with a narrow domain adapter. It has no reference to
 // the local HTTP router, browser control token, filesystem APIs, or model tools.
-export function createLanServer(config:LanConfig,mail:Mail){
-  const origin="https://"+config.host+":"+config.port,authority=config.host+":"+config.port;
+export function createLanServer(config:LanConfig|HttpTestConfig,mail:Mail){
+  const origin=("httpTest" in config?"http://":"https://")+config.host+":"+config.port,authority=config.host+":"+config.port;
   const expected=hash("Basic "+Buffer.from("carbon:"+config.token).toString("base64"));
   const assets=new Map([["/",["text/html","lan.html"]],["/app.js",["text/javascript","lan.js"]],["/app.css",["text/css","lan.css"]]]
     .map(([path,files])=>[path,[files[0],text(files[1])]] as [string,string[]]));
   const attempts=new Map<string,{n:number,since:number}>(),windowMs=60_000;
-  const server=createServer({key:config.key,cert:config.cert,minVersion:"TLSv1.2",requestTimeout:15000,headersTimeout:8000,maxHeaderSize:8192},async(req,res)=>{
+  const handler:RequestListener=async(req,res)=>{
     res.setHeaders(new Headers({"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-frame-options":"DENY",
       "cross-origin-resource-policy":"same-origin","content-security-policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}));
     try{
@@ -59,7 +58,10 @@ export function createLanServer(config:LanConfig,mail:Mail){
       }
       return json(res,404,{error:"not-found"});
     }catch{if(!res.headersSent)json(res,500,{error:"unavailable"});else res.destroy()}
-  });
+  };
+  const limits={requestTimeout:15000,headersTimeout:8000,maxHeaderSize:8192};
+  const server="httpTest" in config?createHttp(limits,handler):
+    createServer({...limits,key:config.key,cert:config.cert,minVersion:"TLSv1.2"},handler);
   server.maxConnections=32;server.maxRequestsPerSocket=100;server.keepAliveTimeout=5000;
   // No WebSocket, CONNECT tunnel, forwarded headers, or authenticated fallback.
   server.on("upgrade",(_r,s)=>s.destroy());server.on("connect",(_r,s)=>s.destroy());

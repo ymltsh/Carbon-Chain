@@ -13,9 +13,15 @@ import {
 import { createHttpServer, disposeHttpServerOwnedResources, remoteMailboxFor } from "./http/router.js";
 import { createBundledTypeScriptLspRuntimeConfiguration } from "./lsp/index.js";
 
-import {loadLanConfig} from "./carbon/lan-config.js";
+import {loadLanConfig,httpTestConfig} from "./carbon/lan-config.js";
 import {createLanServer} from "./carbon/lan.js";
-const lanConfig=process.env.CARBON_LAN_CONFIG===undefined?undefined:loadLanConfig(process.env.CARBON_LAN_CONFIG);
+const httpHost=process.env.CARBON_LAN_HTTP;
+if(httpHost!==undefined){
+  if(process.env.CARBON_LAN_CONFIG!==undefined)throw Error("Choose either LAN HTTPS or temporary HTTP, never both");
+  if(!process.stdout.isTTY)throw Error("Temporary LAN HTTP needs an interactive terminal for the disposable password");
+  console.warn("警告：HTTP 不加密口令和信件，仅用于隔离网络和测试数据。");
+}
+const lanConfig=httpHost!==undefined?httpTestConfig(httpHost):process.env.CARBON_LAN_CONFIG===undefined?undefined:loadLanConfig(process.env.CARBON_LAN_CONFIG);
 const port = Number(process.env.CARBON_PORT ?? process.env.PORT ?? 8765);
 const host = process.env.CARBON_HOST ?? process.env.HOST ?? "127.0.0.1";
 const testMode = process.env.RP_AGENT_TEST_MODE === "1";
@@ -105,7 +111,9 @@ if(lanServer&&lanConfig){
     lanServer.once("error",fail);
     lanServer.listen(lanConfig.port,lanConfig.host,()=>{lanServer.removeListener("error",fail);done()});
   });
-  console.log("Carbon Chain LAN mailbox: https://"+lanConfig.host+":"+lanConfig.port+"/ (local approval required to send)");
+  if("httpTest" in lanConfig){
+    console.log(`临时信箱 http://${lanConfig.host}:${lanConfig.port}/  用户 carbon  本次密码 ${lanConfig.token} （来稿需本机批准）`);
+  }else console.log("Carbon Chain LAN mailbox: https://"+lanConfig.host+":"+lanConfig.port+"/ (local approval required to send)");
 }
 server.listen(port, host, () => {
   const address = server.address();
