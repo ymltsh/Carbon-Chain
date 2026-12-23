@@ -110,6 +110,11 @@ aside{display:none;position:fixed;inset:0 auto 0 0;z-index:3}
 </section></div></main>
 <dialog id="settings"><div class="row"><h1 class="grow">阅读设置</h1><button id="close">关闭</button></div><p>正文字号</p><div class="row"><button id="minus">A−</button><span id="size"></span><button id="plus">A+</button></div><p id="info"></p><small>草稿与星标保存在本机浏览器。语法检查仅在点击后发送当前正文，建议不会进入信件。</small></dialog>
 <script>
+function mailUuid(){
+  const bytes=crypto.getRandomValues(new Uint8Array(16));
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  return Array.from(bytes,(v,i)=>([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0')).join('');
+}
 /* host adapter */
 const icons={
  logo:'M12 2 21 7V17L12 22 3 17V7Z M3 7l9 6 9-6M12 13v9',
@@ -265,7 +270,7 @@ async function refresh(){
 }
 text.oninput=()=>{
   if(!key)return;
-  save(key,text.value);save(key+'id',crypto.randomUUID());
+  save(key,text.value);save(key+'id',mailUuid());
   $('feedback').textContent='';count();if(folder==='draft')render();
 };
 async function post(path,body){
@@ -290,7 +295,7 @@ $('check').onclick=async()=>{
 $('send').onclick=async()=>{
   if(!state?.character||!text.value.trim())return text.focus();
   const draftKey=key,version=epoch,bodyText=text.value;
-  const id=get(key+'id')||crypto.randomUUID();save(key+'id',id);
+  const id=get(key+'id')||mailUuid();save(key+'id',id);
   $('send').disabled=true;text.readOnly=true;
   try{
     await post('/letters',{id,body:bodyText});

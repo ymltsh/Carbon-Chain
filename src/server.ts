@@ -13,7 +13,8 @@ import {
 import { createHttpServer, disposeHttpServerOwnedResources, remoteMailboxFor } from "./http/router.js";
 import { createBundledTypeScriptLspRuntimeConfiguration } from "./lsp/index.js";
 
-import {savedListener} from "./carbon/lan-settings.js";
+import {createAdminHttp} from "./carbon/admin-http.js";
+import {savedListener,lanSettings,adminPasswordFile} from "./carbon/lan-settings.js";
 import {loadLanConfig,httpTestConfig} from "./carbon/lan-config.js";
 import {createLanServer} from "./carbon/lan.js";
 const httpHost=process.env.CARBON_LAN_HTTP;
@@ -125,6 +126,24 @@ if(lanServer&&lanConfig){
   }else console.log("Carbon Chain LAN mailbox: https://"+lanConfig.host+":"+lanConfig.port+"/ (local approval required to send)");
   }catch(error){if(explicitLan)throw error;console.error("LAN disabled. Check address and port.",error)}
 }
+async function startAdmin(){
+  const root=store.stateDir;
+  if(!root||testMode)return;
+  const ip=process.env.CARBON_ADMIN_HTTP??lanSettings(root).adminHost;
+  if(!ip)return;
+  if(ip===lanConfig?.host&&port===lanConfig.port)throw Error('Admin and mailbox ports must differ');
+  const {listener,password}=createAdminHttp(ip,server);
+  const file=adminPasswordFile(root,password);
+  await new Promise<void>((ok,fail)=>{
+    listener.once('error',fail);
+    listener.listen(port,ip,()=>{listener.removeListener('error',fail);ok()});
+  });
+  const address=listener.address();
+  console.warn('HTTP 管理后台未加密，仅限可信测试网络。');
+  console.log('Carbon Chain Admin http://'+ip+':'+(typeof address==='object'&&address?address.port:port)+'/  用户 carbon  本次密码文件 '+file);
+  return listener;
+}
+const adminServer=await startAdmin().catch(error=>{console.error('HTTP admin disabled:',error);return undefined});
 server.listen(port, host, () => {
   const address = server.address();
   const listeningPort = address && typeof address === "object" ? address.port : port;
@@ -160,6 +179,7 @@ function shutdown(signal: "SIGTERM" | "SIGINT"): void {
   if (shutdownStarted) return;
   shutdownStarted = true;
   // Stop all remote work before freeing the shared mailbox/kernel.
+  adminServer?.close();adminServer?.closeAllConnections();
   lanServer?.close();lanServer?.closeAllConnections();
   console.log(`Carbon Chain received ${signal}; shutting down.`);
 

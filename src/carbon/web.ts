@@ -1,3 +1,4 @@
+import {adminOrigin} from './admin-http.js';
 import {lanSettings,saveLanSettings} from './lan-settings.js';
 import {existsSync,readFileSync} from "node:fs";
 import {join} from "node:path";
@@ -33,10 +34,10 @@ export function dashboard() {
     '<script>(()=>{'+asset('shell.js')+'\n'+js+'\n})();</script>';
 }
 
-// Unlike the bundled proxy-compatible management routes, an authorization to
-// run remote-submitted text is only offered on the literal loopback listener.
+// Only the authenticated admin listener and the literal local listener can approve submissions.
 // Never trust forwarding headers or a LAN Auth credential as local authority.
 function localReviewRequest(req:IncomingMessage){
+  if(adminOrigin(req))return true;
   const local=req.socket.localAddress?.replace(/^::ffff:/i,"");
   const peer=req.socket.remoteAddress?.replace(/^::ffff:/i,"");
   const isLoop=(address:string|undefined)=>address==="::1"||/^127(?:\.\d{1,3}){3}$/.test(address||"");
@@ -105,7 +106,7 @@ export function letterRoutes(kernel: CompanionKernel){
       };
       if(url.pathname==='/mail/settings/lan'){
         if(!root||!localReviewRequest(req)||url.search)return json({},403);
-        if(req.method==='GET')return json({...lanSettings(root),override:process.env.CARBON_LAN_CONFIG!==undefined||process.env.CARBON_LAN_HTTP!==undefined});
+        if(req.method==='GET')return json({...lanSettings(root),override:process.env.CARBON_ADMIN_HTTP!==undefined||process.env.CARBON_LAN_CONFIG!==undefined||process.env.CARBON_LAN_HTTP!==undefined});
         if(req.method!=='POST')return json({},405);
         assertLocalControlPlaneMutation(req);
         let body='';
@@ -147,7 +148,7 @@ export function letterRoutes(kernel: CompanionKernel){
         return json(result,"error" in result?(result.error==="unknown"?404:409):200);
       }
       const host=req.headers.host||'';
-      if(!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host))return json({},403);
+      if(!adminOrigin(req)&&!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host))return json({},403);
       if(req.method==='POST')assertLocalControlPlaneMutation(req);
       else if(req.method!=='GET'||url.pathname==='/check')return json({},405);
       if(url.pathname==='/mail/settings/workspace'){

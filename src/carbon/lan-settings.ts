@@ -5,12 +5,14 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isLanAddress,loadLanConfig,httpTestConfig} from './lan-config.js';
 
-type Settings={enabled:boolean,https:boolean,host:string};
+type Settings={adminHost?:string,enabled:boolean,https:boolean,host:string};
 function parse(v:unknown):Settings {
   if(!v||typeof v!=='object'||!('enabled' in v)||typeof v.enabled!=='boolean'||
     !('https' in v)||typeof v.https!=='boolean'||!('host' in v)||typeof v.host!=='string'||
     ((v.enabled||v.host!=='')&&!isLanAddress(v.host)))throw Error('Invalid LAN settings');
-  return {enabled:v.enabled,https:v.https,host:v.host};
+  const adminHost='adminHost' in v?v.adminHost:'';
+  if(adminHost!==''&&(!isLanAddress(adminHost)||adminHost==='127.0.0.1'))throw Error('Invalid admin address');
+  return {...(adminHost?{adminHost}:{}),enabled:v.enabled,https:v.https,host:v.host};
 }
 export function lanSettings(root:string):Settings {
   const file=join(root,'lan-settings.json');
@@ -23,7 +25,7 @@ function writePrivate(path:string,body:string){
 }
 export function saveLanSettings(root:string,input:unknown){
   const v=parse(input);
-  if(v.enabled&&!v.https&&(!input||typeof input!=='object'||!('confirmHttp' in input)||input.confirmHttp!==true))
+  if((v.adminHost||v.enabled&&!v.https)&&(!input||typeof input!=='object'||!('confirmHttp' in input)||input.confirmHttp!==true))
     throw Error('Confirm HTTP');
   writePrivate(join(root,'lan-settings.json'),JSON.stringify(v)+'\n');
   return v;
@@ -53,4 +55,10 @@ export function savedListener(root:string){
   if(config.host!==v.host||config.port!==8766)throw Error('Unexpected LAN certificate profile');
   console.log('HTTPS 证书 ca.crt 和密码文件 token 所在目录：',dir);
   return config;
+}
+
+export function adminPasswordFile(root:string,password:string){
+  const path=join(root,'admin-http-token');
+  writePrivate(path,password+'\n');
+  return path;
 }

@@ -47,6 +47,8 @@ npm run carbon:demo
 
 新安装的首位笔友是 **林笺（Lin Jian）**；升级不替换已有角色、人格、头像或信件。飞书和微信运行时默认不启动；如你确实要使用，可显式设置 `CARBON_IM_RUNTIME_MODE=local` 或按既有网关配置使用 `external`。不再仅因遗留网关地址而自动启动。
 
+**局域网管理后台**　使用 `CARBON_ADMIN_HTTP=192.168.31.90 npm start`（替换为服务器私有 IP）。访问 `http://192.168.31.90:8765/ui`，用户名 carbon，密码文件位置见启动日志。HTTP 会明文传输管理凭据和私人数据，仅用于隔离测试网络。[访问与关闭方法](docs/lan-mailbox.md#直接访问管理后台)。
+
 首次使用可在[局域网设置](http://127.0.0.1:8765/mail/lan-review)选择是否开放信箱。HTTPS 默认勾选，可关闭并确认 HTTP 风险。保存后重启生效。[配置说明](docs/lan-mailbox.md#从设置选择协议)。
 
 临时内网测试可使用[带临时密码的 HTTP 信箱](docs/lan-mailbox.md#临时-http-测试)。HTTP 不加密口令和信件，请使用隔离网络和测试数据。

@@ -6,7 +6,11 @@
 <h1>局域网设置</h1>
 <section id="network">
 <fieldset id="options" disabled>
-<legend>信箱访问</legend>
+<legend>管理后台</legend>
+<label><input id="admin" type="checkbox"> 允许通过 HTTP 登录完整管理后台</label>
+<label>管理后台私有 IPv4 <input id="adminIp" placeholder="192.168.31.90" maxlength="15"></label>
+<p>与本机后台使用相同端口（默认 8765）。用户 carbon，独立密码每次启动更新，保存在状态目录的 admin-http-token。管理者可更改模型、使用工具和读取私人数据。</p>
+<h3>受限信箱</h3>
 <label><input type="checkbox" id="enabled"> 开放局域网信箱</label>
 <label>服务器私有 IPv4 <input id="ip" placeholder="192.168.31.90" maxlength="15"></label>
 <label><input type="checkbox" checked id="secure"> 使用 HTTPS（推荐）</label>
@@ -29,24 +33,26 @@ const $=id=>document.getElementById(id), endpoint='/mail/lan-review/requests';
   const api='/mail/settings/lan', note=$('lanStatus');
   function preview(){
     const secure=$('secure').checked, on=$('enabled').checked;
-    $('risk').hidden=secure||!on;
+    const admin=$('admin').checked;
+    $('risk').hidden=!admin&&(secure||!on);
     $('tlsInfo').hidden=!secure;
-    $('saveLan').disabled=on&&(!$('ip').value.trim()||(!secure&&!$('accept').checked));
-    $('address').textContent=on?'重启后地址：'+(secure?'https':'http')+'://'+($('ip').value.trim()||'服务器IP')+':8766/':'仅允许本机访问';
+    $('saveLan').disabled=(admin&&!$('adminIp').value.trim())||(on&&!$('ip').value.trim())||((admin||on&&!secure)&&!$('accept').checked);
+    $('address').textContent=on?'重启后地址：'+(secure?'https':'http')+'://'+($('ip').value.trim()||'服务器IP')+':8766/':'独立信箱未开启';
   }
   $('options').oninput=preview;
   fetch(api).then(async r=>{
     if(!r.ok)throw Error();
     const v=await r.json();
+    $('admin').checked=!!v.adminHost;$('adminIp').value=v.adminHost||v.host;
     $('enabled').checked=v.enabled;$('ip').value=v.host;$('secure').checked=v.https;
     $('options').disabled=false;preview();
-    note.textContent=v.override?'当前由环境变量覆盖。请移除 CARBON_LAN_HTTP 和 CARBON_LAN_CONFIG，使用 npm start 应用设置。':'保存后需重启服务。终端会显示密码文件位置。';
-  }).catch(()=>note.textContent='无法读取设置，请从本机控制台访问。');
+    note.textContent=v.override?'当前由环境变量覆盖。请移除 CARBON_ADMIN_HTTP、CARBON_LAN_HTTP 和 CARBON_LAN_CONFIG，使用 npm start 应用设置。':'保存后需重启服务。终端会显示密码文件位置。';
+  }).catch(()=>note.textContent='无法读取设置，请从管理后台访问。');
   $('saveLan').onclick=async()=>{
     $('options').disabled=true;
     try{
       const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        enabled:$('enabled').checked,host:$('ip').value.trim(),https:$('secure').checked,confirmHttp:$('accept').checked
+        adminHost:$('admin').checked?$('adminIp').value.trim():'',enabled:$('enabled').checked,host:$('ip').value.trim(),https:$('secure').checked,confirmHttp:$('accept').checked
       })});
       if(!r.ok)throw Error();
       note.textContent='已保存。停止旧进程后，在同一数据目录下取消局域网环境变量并运行 npm start。';
